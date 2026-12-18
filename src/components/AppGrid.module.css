@@ -17,7 +17,29 @@
 }
 
 .card:hover {
-  border-color: var(--accent);
+  border-color: var(--hex-icon, var(--accent));
+}
+
+.card:nth-child(3n + 2) {
+  --hex: var(--yolk-soft);
+  --hex-icon: var(--yolk-text);
+}
+
+.card:nth-child(3n) {
+  --hex: var(--leaf-soft);
+  --hex-icon: var(--leaf-text);
+}
+
+.card > span:first-child > svg {
+  transition: transform 0.6s cubic-bezier(0.2, 1.2, 0.4, 1);
+}
+
+.card:hover > span:first-child > svg {
+  transform: rotate(60deg);
+}
+
+.card:hover > span:first-child > span {
+  transform: scale(1.14);
 }
 
 .card h3 {

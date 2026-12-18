@@ -40,3 +40,10 @@
     padding: 8px 6px;
   }
 }
+
+@media (max-width: 360px) {
+  .sections button {
+    padding: 8px 6px;
+    font-size: 0.9375rem;
+  }
+}

@@ -33,8 +33,47 @@
 }
 
 .empty > path {
-  fill: color-mix(in oklab, #3d38f0, #8b88ff calc(var(--near) * 75%));
-  stroke: color-mix(in oklab, #3d38f0, #8b88ff calc(var(--near) * 75%));
+  fill: color-mix(in oklab, #2f7ff0, #85b6ff calc(var(--near) * 75%));
+  stroke: color-mix(in oklab, #2f7ff0, #85b6ff calc(var(--near) * 75%));
+}
+
+/* A wave of light passes through the empty cells from the centre. */
+.empty > .ripple {
+  fill: #9cc5ff;
+  stroke: #9cc5ff;
+  opacity: 0;
+  animation: ripple 5s ease-in-out infinite;
+}
+
+@keyframes ripple {
+  0%, 34%, 100% { opacity: 0; }
+  14% { opacity: 0.55; }
+}
+
+.empty > .spark {
+  fill: var(--spark);
+  stroke: var(--spark);
+  transform: scale(0);
+  animation: spark 5s cubic-bezier(0.3, 0.9, 0.3, 1) infinite;
+}
+
+@keyframes spark {
+  0%, 40%, 100% { transform: scale(0); }
+  12%, 28% { transform: scale(1); }
+}
+
+.routes path {
+  fill: none;
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-dasharray: 0.14 2;
+  stroke-dashoffset: 0.15;
+  pointer-events: none;
+  animation: run 3.3s cubic-bezier(0.4, 0, 0.7, 1) infinite;
+}
+
+@keyframes run {
+  70%, 100% { stroke-dashoffset: -1.01; }
 }
 
 .app {

@@ -11,9 +11,15 @@ const SPACING = 112;
 const RINGS = 3;
 const REACH = 240; // how far the pointer's glow spreads
 const MAX_APPS = 12;
+// Cells that light up in yellow or green when the wave reaches them.
+const SPARKS = { 9: '#fbbc04', 15: '#34a853', 22: '#34a853', 29: '#fbbc04' };
 const GLYPHS = [FileText, Image, QrCode, Music, Calculator, ScanLine, Type, Video, Palette, Lock, CodeXml, Languages, Camera];
 // Missing cells at the edge, so the nest looks grown and not stamped.
 const GAPS = new Set(['-3,0', '-3,1', '0,3', '3,-3', '-1,-2']);
+
+// Light that runs outwards through the gaps between cells, in three directions.
+const ROUTE = 'M0 64.700V129.300L56 161.700V226.300L112 258.700V340';
+const ROUTES = [['#fff', 0], ['#fbbc04', 120], ['#7ee2a0', 240]];
 
 /** Every cell, from the centre outwards. */
 const CELLS = (() => {
@@ -105,6 +111,7 @@ export default function Nest({ apps }) {
     return (
       <g className={styles.empty} aria-hidden="true">
         <path d={HEXAGON} />
+        <path d={HEXAGON} className={SPARKS[index] ? styles.spark : styles.ripple} style={{ animationDelay: `${1 + cell.ring * 0.35 + (index % 5) * 0.06}s`, '--spark': SPARKS[index] }} />
         {Glyph && <g transform="translate(-16 -16)"><Glyph size={32} strokeWidth={1.75} /></g>}
       </g>
     );
@@ -119,6 +126,11 @@ export default function Nest({ apps }) {
           </g>
         </g>
       ))}
+      <g className={styles.routes} aria-hidden="true">
+        {ROUTES.map(([color, angle], index) => (
+          <path key={angle} d={ROUTE} pathLength="1" stroke={color} transform={`rotate(${angle})`} style={{ animationDelay: `${1 + index * 1.1}s` }} />
+        ))}
+      </g>
       {active && (
         <foreignObject x={active.x - 160} y={active.y - 102} width={320} height={44} className={styles.label} aria-hidden="true">
           <span>{active.label}</span>

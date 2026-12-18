@@ -1,0 +1,134 @@
+.network {
+  --glow-blue: #6ea8ff;
+  --glow-green: #4fd07c;
+  --cycle: 3.6s;
+
+  padding: 104px 0;
+  color: #f1f5fd;
+  background: #0b1424;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: 0.8fr 1fr;
+  gap: 72px;
+  align-items: center;
+}
+
+.layout p {
+  max-width: 44ch;
+  margin-top: 16px;
+  font-size: 1.0625rem;
+  color: #a7b4cb;
+}
+
+.layout a {
+  display: inline-block;
+  margin-top: 24px;
+  font-weight: 600;
+  color: #8ab8ff;
+}
+
+.layout a:hover {
+  color: #fff;
+}
+
+.layout svg {
+  display: block;
+  overflow: visible;
+  width: 100%;
+}
+
+.wire, .pulse {
+  fill: none;
+  stroke-width: 2;
+}
+
+.wire {
+  stroke: #22314c;
+}
+
+.pulse {
+  stroke: var(--beam);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-dasharray: 0.16 2;
+  stroke-dashoffset: 0.17;
+  filter: drop-shadow(0 0 7px var(--beam));
+  animation: travel var(--cycle) var(--delay) cubic-bezier(0.5, 0, 0.6, 1) infinite;
+}
+
+@keyframes travel {
+  45%, 100% { stroke-dashoffset: -1.01; }
+}
+
+.hub, .halo, .yolk {
+  stroke-width: 12;
+  stroke-linejoin: round;
+}
+
+.hub {
+  fill: var(--nest);
+  stroke: var(--nest);
+}
+
+.yolk {
+  fill: var(--yolk);
+  stroke: var(--yolk);
+}
+
+.halo {
+  fill: none;
+  stroke: var(--nest);
+  stroke-width: 2;
+  animation: halo 1.8s ease-out infinite;
+}
+
+@keyframes halo {
+  from { opacity: 0.9; transform: scale(1); }
+  to { opacity: 0; transform: scale(1.5); }
+}
+
+.screen {
+  fill: #131f35;
+  stroke: #2a3b59;
+  stroke-width: 1.5;
+}
+
+.line {
+  fill: #2a3b59;
+}
+
+/* Lights up just as its pulse arrives. */
+.slot {
+  fill: var(--beam);
+  stroke: var(--beam);
+  fill-opacity: 0.16;
+  animation: light var(--cycle) var(--delay) infinite;
+}
+
+@keyframes light {
+  0%, 40% { fill-opacity: 0.16; }
+  50%, 70% { fill-opacity: 0.6; }
+  100% { fill-opacity: 0.16; }
+}
+
+.size {
+  font-family: var(--font-sans);
+  font-size: 19px;
+  font-weight: 600;
+  fill: #fff;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+@media (max-width: 820px) {
+  .network {
+    padding: 72px 0;
+  }
+
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 44px;
+  }
+}

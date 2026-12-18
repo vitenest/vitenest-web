@@ -2,6 +2,10 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { Plus, Search } from 'lucide-react';
 import AppGrid from '../components/AppGrid';
+import AdNetwork from '../components/home/AdNetwork';
+import Doors from '../components/home/Doors';
+import Ideas from '../components/home/Ideas';
+import Steps from '../components/home/Steps';
 import MessageForm from '../components/MessageForm';
 import Nest from '../components/Nest';
 import { useApi } from '../lib/api';
@@ -38,7 +42,7 @@ export default function Home() {
 
       <section className={`container ${styles.hero}`}>
         <div className={styles.heroText}>
-          <h1>Free tools, all in one nest.</h1>
+          <h1><span><span>Free tools,</span></span> <span><span>all in one nest.</span></span></h1>
           <p>We make websites, online tools and Android apps that anyone can use. Open one and start.</p>
           <form role="search" className={styles.search} onSubmit={handleSearch}>
             <Search size={18} aria-hidden="true" />
@@ -54,7 +58,7 @@ export default function Home() {
       {ordered.length > 0 && (
         <section className={`container ${styles.section}`}>
           <div className={styles.heading}>
-            <h2>Tools and apps</h2>
+            <h2 className="section-title">Tools and apps</h2>
             <Link to="/tools">See all {apps.length}</Link>
           </div>
           <AppGrid apps={ordered.slice(0, 6)} />
@@ -68,9 +72,14 @@ export default function Home() {
         </section>
       )}
 
+      <Steps />
+      <AdNetwork />
+      <Doors />
+      <Ideas />
+
       <section className={`container ${styles.section} ${styles.columns}`}>
         <div>
-          <h2>Questions</h2>
+          <h2 className="section-title">Questions</h2>
           {FAQS.map(([question, answer]) => (
             <details key={question} className={styles.faq}>
               <summary>{question} <Plus size={18} /></summary>

@@ -6,7 +6,7 @@
 }
 
 .hex > svg {
-  color: var(--accent-soft);
+  color: var(--hex, var(--accent-soft));
   position: absolute;
   inset: 0;
   width: 100%;
@@ -15,7 +15,8 @@
 
 .icon {
   position: relative;
-  color: var(--accent);
+  color: var(--hex-icon, var(--accent));
+  transition: transform 0.4s cubic-bezier(0.2, 1.4, 0.4, 1);
   display: grid;
   place-items: center;
 }

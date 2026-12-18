@@ -2,8 +2,9 @@
   color-scheme: light;
 
   /* The nest keeps its own colors in both themes. Everything else stays neutral. */
-  --nest: #2a24e4;
-  --yolk: #ffc629;
+  --nest: #1a6fe8;
+  --yolk: #fbbc04;
+  --leaf: #34a853;
   --ink: #17171c;
 
   --bg: #ffffff;
@@ -14,9 +15,13 @@
   --border: #e7e7ec;
   --border-strong: #cfcfd7;
 
-  --accent: #2a24e4;
-  --accent-hover: #1d18b8;
-  --accent-soft: #f0f0fe;
+  --accent: #1a6ae0;
+  --accent-hover: #1254b8;
+  --accent-soft: #eaf2fe;
+  --yolk-soft: #fef8e4;
+  --yolk-text: #9a5b00;
+  --leaf-soft: #e8f6ec;
+  --leaf-text: #137333;
   --on-accent: #ffffff;
 
   --danger: #c0262d;
@@ -45,9 +50,13 @@ html.dark {
   --border: #2a2a31;
   --border-strong: #44444e;
 
-  --accent: #a9a7ff;
-  --accent-hover: #c6c5ff;
-  --accent-soft: #24233d;
+  --accent: #8ab8ff;
+  --accent-hover: #b3d0ff;
+  --accent-soft: #172a47;
+  --yolk-soft: #2a230f;
+  --yolk-text: #fdd663;
+  --leaf-soft: #15301f;
+  --leaf-text: #81d69a;
   --on-accent: #17171c;
 
   --danger: #ff8b8b;
@@ -89,6 +98,7 @@ h1, h2, h3, h4 {
 
 h1 { font-size: clamp(1.75rem, 3.4vw, 2.25rem); letter-spacing: -0.02em; }
 h2 { font-size: 1.375rem; letter-spacing: -0.012em; }
+.section-title { font-size: clamp(1.65rem, 3.2vw, 2.375rem); font-weight: 600; letter-spacing: -0.025em; }
 h3 { font-size: 1.0625rem; letter-spacing: -0.005em; }
 
 a {
