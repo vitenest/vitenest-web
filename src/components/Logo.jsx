@@ -1,13 +1,8 @@
-import { HEXAGON } from './hexagon';
+import { useContent } from '../context/useContent';
+import styles from './Logo.module.css';
 
-/** The ViteNest mark: a cell with a yolk resting in it. */
-export default function Logo({ size = 30 }) {
-  return (
-    <svg width={size} height={size} viewBox="-66 -66 132 132" aria-hidden="true">
-      <path d={HEXAGON} fill="currentColor" stroke="currentColor" strokeWidth="16" strokeLinejoin="round" />
-      <g transform="translate(0 18) scale(.54)">
-        <path d={HEXAGON} fill="var(--yolk)" stroke="var(--yolk)" strokeWidth="20" strokeLinejoin="round" />
-      </g>
-    </svg>
-  );
+/** The site name in the two brand colors, blue and yellow. */
+export default function Logo({ onDark = false }) {
+  const { nameStart, nameEnd } = useContent('brand');
+  return <span className={`${styles.logo} ${onDark ? styles.onDark : ''}`}>{nameStart}<span>{nameEnd}</span></span>;
 }

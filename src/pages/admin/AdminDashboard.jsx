@@ -15,8 +15,11 @@ export default function AdminDashboard() {
       ['/admin/monetization', stats.activeAds, 'active ads'],
       ['/admin/monetization', stats.adSites, 'connected sites and apps'],
     ] : []),
-    ['/admin/messages', stats.unreadMessages, 'unread messages'],
-    ['/admin/websites', stats.apps, 'listed websites and apps'],
+    ['/admin/messages/request', stats.unreadRequest, 'new tool requests'],
+    ['/admin/messages/contact', stats.unreadContact, 'new contact messages'],
+    ['/admin/messages/newsletter', stats.unreadNewsletter, 'new subscribers'],
+    ['/admin/types', stats.apps, 'products'],
+    ['/admin/blog', stats.posts, 'published posts'],
     ['/admin/categories', stats.categories, 'categories'],
   ];
 

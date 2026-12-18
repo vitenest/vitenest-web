@@ -1,12 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
+import { useContent } from '../../context/useContent';
 import { HEXAGON } from '../hexagon';
 import styles from './Steps.module.css';
-
-const STEPS = [
-  ['You ask', 'Tell us about a job that should be easier. One sentence is enough, and you do not need an account.'],
-  ['We build', 'We read every request and choose what to make next. Some become websites, others become Android apps.'],
-  ['Everyone uses it', 'The finished tool joins the nest, free for you and for anyone else with the same problem.'],
-];
 
 const CORNERS = [[0, -56], [48.5, -28], [48.5, 28], [0, 56], [-48.5, 28], [-48.5, -28]];
 const WEDGES = CORNERS.map(([x1, y1], index) => {
@@ -17,6 +12,7 @@ const NEIGHBOURS = [[112, 0], [56, 97], [-56, 97], [-112, 0], [-56, -97], [56, -
 
 /** Three steps beside one drawing that assembles itself as the reader scrolls. */
 export default function Steps() {
+  const t = useContent('homeSteps');
   const list = useRef(null);
   const [step, setStep] = useState(0);
 
@@ -47,10 +43,10 @@ export default function Steps() {
         </svg>
       </div>
       <div className={styles.text}>
-        <h2 className="section-title">From your idea to a free tool</h2>
+        <h2 className="section-title">{t.title}</h2>
         <ol ref={list}>
-          {STEPS.map(([title, text], index) => (
-            <li key={title} data-index={index} className={index === step ? styles.current : ''}>
+          {t.steps.map(({ title, text }, index) => (
+            <li key={index} data-index={index} className={index === step ? styles.current : ''}>
               <h3>{title}</h3>
               <p>{text}</p>
             </li>

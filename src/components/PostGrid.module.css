@@ -1,0 +1,39 @@
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+  gap: 36px 28px;
+  list-style: none;
+}
+
+.card, .card:hover {
+  display: block;
+  color: var(--text);
+}
+
+.card img {
+  display: block;
+  width: 100%;
+  margin-bottom: 16px;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: var(--radius);
+}
+
+.card h2, .card h3 {
+  font-size: 1.1875rem;
+  transition: color var(--speed);
+}
+
+.card:hover h2, .card:hover h3 {
+  color: var(--accent);
+}
+
+.card p {
+  margin: 6px 0 10px;
+  color: var(--text-muted);
+}
+
+.card small {
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}

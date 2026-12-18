@@ -1,0 +1,50 @@
+// Product types: websites, Android apps and whatever an admin adds later.
+
+/** Colors a type can have. Yellow is missing on purpose: it always means "an idea". */
+export const TONES = ['blue', 'green', 'purple', 'teal', 'red', 'pink', 'gray'];
+
+/** How a type's section on the home page looks. */
+export const DISPLAYS = [['browser', 'Browser window'], ['phone', 'Phone screen'], ['cards', 'Cards']];
+
+/** Types of software that search engines know, from schema.org. */
+export const SCHEMA_TYPES = [
+  ['WebApplication', 'Website or web app'],
+  ['MobileApplication', 'Mobile app'],
+  ['SoftwareApplication', 'Other software'],
+];
+
+export const STARTING_TYPES = [
+  {
+    key: 'Website', slug: 'websites', name: 'Website', plural: 'Websites', icon: 'Globe', tone: 'blue', display: 'browser',
+    schemaType: 'WebApplication', platform: 'Any', button: 'Open website', note: 'Opens in your browser',
+    intro: 'Free websites and online tools that open in your browser, with nothing to install.',
+  },
+  {
+    key: 'Android App', slug: 'android-apps', name: 'Android app', plural: 'Android apps', icon: 'Smartphone', tone: 'green', display: 'phone',
+    schemaType: 'MobileApplication', platform: 'Android', button: 'Get the app', note: 'For your Android phone',
+    intro: 'Free Android apps for everyday jobs.',
+  },
+  {
+    key: 'iOS App', slug: 'ios-apps', name: 'iOS app', plural: 'iOS apps', icon: 'Apple', tone: 'purple', display: 'phone',
+    schemaType: 'MobileApplication', platform: 'iOS', button: 'Get the app', note: 'For your iPhone or iPad',
+    intro: 'Free apps for iPhone and iPad.',
+  },
+  {
+    key: 'Windows Software', slug: 'windows-software', name: 'Windows software', plural: 'Windows software', icon: 'Monitor', tone: 'teal', display: 'cards',
+    schemaType: 'SoftwareApplication', platform: 'Windows', button: 'Download', note: 'For your Windows computer',
+    intro: 'Free software for Windows computers.',
+  },
+];
+
+const UNKNOWN = { key: '', slug: '', name: 'Tool', plural: 'Tools', icon: 'Box', tone: 'gray', display: 'cards', schemaType: 'SoftwareApplication', platform: '', button: 'Open', note: '', intro: '' };
+
+export const typeOf = (types, section) => types.find((type) => type.key === section) ?? UNKNOWN;
+
+/** Listings without a link are planned, not finished. */
+export const isComingSoon = (app) => !app.link;
+
+/** "Websites" inside a sentence is "websites", but names such as "iOS apps" stay as they are. */
+export const inSentence = (name) => (name.includes(' ') ? name : name.toLowerCase());
+
+/** Finished tools first, then featured ones. */
+export const byImportance = (a, b) => isComingSoon(a) - isComingSoon(b) || b.isFeatured - a.isFeatured;

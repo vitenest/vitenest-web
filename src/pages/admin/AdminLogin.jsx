@@ -1,6 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Helmet } from 'react-helmet-async';
 import { api } from '../../lib/api';
 import styles from './Admin.module.css';
 
@@ -8,6 +7,7 @@ export default function AdminLogin() {
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const navigate = useNavigate();
+  useEffect(() => { document.title = 'Sign in | Admin'; }, []);
 
   async function handleLogin(event) {
     event.preventDefault();
@@ -28,10 +28,6 @@ export default function AdminLogin() {
 
   return (
     <main className={styles.login}>
-      <Helmet>
-        <title>Sign in | ViteNest Admin</title>
-        <meta name="robots" content="noindex, nofollow" />
-      </Helmet>
       <form onSubmit={handleLogin} className={`panel ${styles.loginCard}`}>
         <h1>ViteNest Admin</h1>
         <label className="field">

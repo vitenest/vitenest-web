@@ -1,0 +1,28 @@
+.section {
+  scroll-margin-top: 84px;
+  padding-bottom: 104px;
+}
+
+.section header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 12px 32px;
+  margin-bottom: 28px;
+}
+
+.section header p {
+  margin-top: 8px;
+  color: var(--text-muted);
+}
+
+.section header a {
+  font-weight: 600;
+}
+
+@media (max-width: 820px) {
+  .section {
+    padding-bottom: 72px;
+  }
+}

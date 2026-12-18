@@ -1,16 +1,16 @@
-import { Link } from 'react-router-dom';
-import { Helmet } from 'react-helmet-async';
+import { Link, useLocation } from 'react-router-dom';
+import { textMeta } from '../../shared/seo';
+import { useContent, useSite } from '../context/useContent';
+import { useSeo } from '../context/useSeo';
 
-export default function NotFound({ message = 'This page does not exist or has moved.' }) {
+export default function NotFound({ message }) {
+  const t = useContent('notFound');
+  useSeo({ ...textMeta(useSite(), 'notFound', useLocation().pathname, { noindex: true }), schema: [] });
   return (
     <main className="page notice">
-      <Helmet>
-        <title>Not found | ViteNest</title>
-        <meta name="robots" content="noindex" />
-      </Helmet>
-      <h1>Nothing here</h1>
-      <p>{message}</p>
-      <Link to="/tools" className="btn-primary">See all tools</Link>
+      <h1>{t.title}</h1>
+      <p>{message ?? t.text}</p>
+      <Link to="/tools" className="btn-primary">{t.button}</Link>
     </main>
   );
 }

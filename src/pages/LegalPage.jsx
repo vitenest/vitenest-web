@@ -1,23 +1,30 @@
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
+import { legalDocs } from '../../shared/legal';
+import { productLegalMeta } from '../../shared/seo';
 import Page from '../components/Page';
+import Rich from '../components/Rich';
+import { useSite } from '../context/useContent';
 import { useApi } from '../lib/api';
 import NotFound from './NotFound';
 
-/** Terms or privacy policy of one app, written in the admin panel. */
+/** Terms or privacy policy of one product. */
 export default function LegalPage() {
+  const site = useSite();
   const { appSlug, docSlug } = useParams();
   const { data: app, error, isLoading } = useApi(`/api/apps/${encodeURIComponent(appSlug)}`);
 
   if (isLoading) return <main className="page"><p className="notice">Loading…</p></main>;
-  const doc = app && [app.termsOfService, app.privacyPolicy].find((d) => d?.slug === docSlug);
+  const doc = app && legalDocs(site.content, app).find((d) => d.slug === docSlug);
   if (!doc) return <NotFound message={error || 'This document does not exist.'} />;
 
   return (
-    <Page title={`${doc.title} - ${app.name}`} heading={doc.title} intro={doc.headline}>
-      <div className="prose">
-        {doc.content.split('\n').map((line, index) => line.trim() && <p key={index}>{line}</p>)}
-        <p><Link to={`/app/${app.appSlug}`}>Back to {app.name}</Link></p>
-      </div>
+    <Page
+      meta={productLegalMeta(site, app, doc)}
+      title={doc.title}
+      intro={doc.headline}
+      trail={[[app.name, `/app/${app.appSlug}`]]}
+    >
+      <div className="prose"><Rich text={doc.content} /></div>
     </Page>
   );
 }

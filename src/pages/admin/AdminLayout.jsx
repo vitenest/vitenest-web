@@ -1,26 +1,24 @@
-import { Suspense } from 'react';
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { Helmet } from 'react-helmet-async';
-import { Globe, Grid, Inbox, LayoutDashboard, LogOut, Megaphone, Moon, Smartphone, Sun, Users } from 'lucide-react';
+import { Suspense, useEffect } from 'react';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import {
+  Grid, Layers, LayoutDashboard, Lightbulb, LogOut, MailPlus, Megaphone, MessageSquare, Moon, Newspaper, PencilLine, Settings, Sun, Users,
+} from 'lucide-react';
+import AppIcon from '../../components/AppIcon';
+import Logo from '../../components/Logo';
+import { useSite } from '../../context/useContent';
 import { useTheme } from '../../context/useTheme';
 import { api, useApi } from '../../lib/api';
 import styles from './Admin.module.css';
 
-const LINKS = [
-  { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true },
-  { to: '/admin/monetization', label: 'Ad manager', icon: Megaphone, adminOnly: true },
-  { to: '/admin/websites', label: 'Websites', icon: Globe },
-  { to: '/admin/android-apps', label: 'Android apps', icon: Smartphone },
-  { to: '/admin/categories', label: 'Categories', icon: Grid },
-  { to: '/admin/messages', label: 'Messages', icon: Inbox },
-  { to: '/admin/users', label: 'Users', icon: Users, adminOnly: true },
-];
-
 export default function AdminLayout() {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const { types } = useSite();
   const { theme, toggleTheme } = useTheme();
   // When nobody is signed in, this call sends the browser to the sign-in page.
   const { data: user, error } = useApi('/api/admin/me');
+  const { data: stats, reload } = useApi('/api/admin/stats');
+  useEffect(reload, [pathname, reload]);
 
   async function handleLogout() {
     await api('/api/admin/logout', { method: 'POST' });
@@ -29,20 +27,45 @@ export default function AdminLayout() {
 
   if (!user) return <p className="notice">{error || 'Loading…'}</p>;
 
+  const isAdmin = user.role === 'admin';
+  const groups = [
+    ['', [
+      { to: '/admin', label: 'Dashboard', icon: <LayoutDashboard size={19} />, end: true },
+      isAdmin && { to: '/admin/monetization', label: 'Ad manager', icon: <Megaphone size={19} /> },
+    ]],
+    ['Products', [
+      ...types.map((type) => ({ to: `/admin/products/${type.slug}`, label: type.plural, icon: <AppIcon icon={type.icon} size={19} /> })),
+      { to: '/admin/categories', label: 'Categories', icon: <Grid size={19} /> },
+      { to: '/admin/types', label: 'Product types', icon: <Layers size={19} /> },
+    ]],
+    ['Website', [
+      { to: '/admin/blog', label: 'Blog', icon: <Newspaper size={19} /> },
+      { to: '/admin/content', label: 'Page content', icon: <PencilLine size={19} /> },
+    ]],
+    ['Inbox', [
+      { to: '/admin/messages/request', label: 'Tool requests', icon: <Lightbulb size={19} />, count: stats?.unreadRequest },
+      { to: '/admin/messages/contact', label: 'Contact messages', icon: <MessageSquare size={19} />, count: stats?.unreadContact },
+      { to: '/admin/messages/newsletter', label: 'Subscribers', icon: <MailPlus size={19} />, count: stats?.unreadNewsletter },
+    ]],
+    ['Setup', isAdmin ? [
+      { to: '/admin/settings', label: 'Settings', icon: <Settings size={19} /> },
+      { to: '/admin/users', label: 'Users', icon: <Users size={19} /> },
+    ] : []],
+  ];
+
   return (
     <div className={styles.shell}>
-      <Helmet><meta name="robots" content="noindex, nofollow" /></Helmet>
       <nav className={styles.sidebar} aria-label="Admin">
-        <Link to="/" className={styles.brand}>ViteNest</Link>
-        {LINKS.filter((link) => !link.adminOnly || user.role === 'admin').map(({ to, label, icon: Icon, end }) => (
-          <NavLink
-            key={to}
-            to={to}
-            end={end}
-            className={({ isActive }) => `${styles.navItem} ${isActive ? styles.active : ''}`}
-          >
-            <Icon size={19} /> {label}
-          </NavLink>
+        <Link to="/" className={styles.brand}><Logo /></Link>
+        {groups.map(([title, links]) => links.length > 0 && (
+          <div key={title} className={styles.navSection}>
+            {title && <h2 className={styles.navGroup}>{title}</h2>}
+            {links.filter(Boolean).map(({ to, label, icon, end, count }) => (
+              <NavLink key={to} to={to} end={end} className={({ isActive }) => `${styles.navItem} ${isActive ? styles.active : ''}`}>
+                {icon} {label} {count > 0 && <span className={styles.count}>{count}</span>}
+              </NavLink>
+            ))}
+          </div>
         ))}
         <div className={styles.sidebarFooter}>
           <p>Signed in as {user.name}</p>

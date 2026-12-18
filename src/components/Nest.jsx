@@ -5,7 +5,8 @@ import {
 } from 'lucide-react';
 import AppIcon, { isImage } from './AppIcon';
 import { HEXAGON } from './hexagon';
-import { isComingSoon, isWebsite } from '../lib/kind';
+import { isComingSoon } from '../../shared/types';
+import { useContent, useTypeOf } from '../context/useContent';
 import styles from './Nest.module.css';
 
 const SPACING = 112;
@@ -38,11 +39,13 @@ const CELLS = (() => {
 /**
  * The ViteNest signature: a honeycomb where each app owns a cell. Apps fill it
  * from the centre, and the next free cell is always open for a visitor's idea.
- * `highlight` fades every cell of another kind: website, android or idea.
+ * `highlight` fades every cell of another kind: the key of a product type, or "idea".
  */
 export default function Nest({ apps, highlight }) {
   const svg = useRef(null);
   const navigate = useNavigate();
+  const words = useContent('words');
+  const typeOf = useTypeOf();
   const [active, setActive] = useState(null);
   const shown = apps.slice(0, MAX_APPS);
 
@@ -69,6 +72,8 @@ export default function Nest({ apps, highlight }) {
     };
   }, []);
 
+  const kindClass = (kind) => `${styles.tile} ${highlight && highlight !== kind ? styles.faded : ''}`;
+
   function linkProps(cell, label, path) {
     const activate = () => setActive({ x: cell.x, y: cell.y, label });
     const clear = () => setActive(null);
@@ -91,7 +96,7 @@ export default function Nest({ apps, highlight }) {
     const app = shown[index];
     if (app) {
       return (
-        <a className={`${styles.app} ${isWebsite(app) ? '' : styles.android}`} data-kind={isWebsite(app) ? 'website' : 'android'} {...linkProps(cell, isComingSoon(app) ? `${app.name}, coming soon` : app.name, `/app/${app.appSlug}`)}>
+        <a className={`${kindClass(app.section)} tone-${typeOf(app).tone}`} {...linkProps(cell, isComingSoon(app) ? `${app.name}, ${words.comingSoon.toLowerCase()}` : app.name, `/app/${app.appSlug}`)}>
           <path d={HEXAGON} />
           {isImage(app.icon)
             ? <image href={app.icon} x={-28} y={-28} width={56} height={56} preserveAspectRatio="xMidYMid slice" className={styles.image} />
@@ -101,7 +106,7 @@ export default function Nest({ apps, highlight }) {
     }
     if (index === shown.length) {
       return (
-        <a className={styles.open} data-kind="idea" {...linkProps(cell, 'Your idea goes here', '/request')}>
+        <a className={`${kindClass('idea')} ${styles.idea}`} {...linkProps(cell, words.idea, '/request')}>
           <path d={HEXAGON} />
           <g transform="translate(-21 -21)"><Plus size={42} strokeWidth={2.5} /></g>
         </a>
@@ -118,7 +123,7 @@ export default function Nest({ apps, highlight }) {
   }
 
   return (
-    <svg ref={svg} className={styles.nest} data-highlight={highlight} viewBox="-400 -350 800 700" role="group" aria-label="The ViteNest collection">
+    <svg ref={svg} className={styles.nest} viewBox="-400 -350 800 700" role="group" aria-label="Our websites and apps">
       {CELLS.map((cell, index) => (
         <g key={cell.key} transform={`translate(${cell.x} ${cell.y})`}>
           <g className={styles.enter} style={{ animationDelay: `${cell.ring * 130 + (index % 6) * 22}ms` }}>

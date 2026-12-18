@@ -1,16 +1,15 @@
-import { Helmet } from 'react-helmet-async';
+import { useSeo } from '../context/useSeo';
+import Breadcrumbs from './Breadcrumbs';
 import styles from './Page.module.css';
 
-/** Standard public page: browser title, heading, intro and content. */
-export default function Page({ title, heading = title, intro, description = intro, children }) {
+/** Standard public page. `meta` comes from shared/seo.js, `trail` is a list of [label, address]. */
+export default function Page({ meta, title, intro, trail, children }) {
+  useSeo(meta);
   return (
     <main>
-      <Helmet>
-        <title>{`${title} | ViteNest`}</title>
-        {description && <meta name="description" content={description} />}
-      </Helmet>
       <header className={`container ${styles.header}`}>
-        <h1>{heading}</h1>
+        {trail && <Breadcrumbs trail={trail} />}
+        <h1>{title}</h1>
         {intro && <p>{intro}</p>}
       </header>
       <div className="container page">{children}</div>

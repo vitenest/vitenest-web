@@ -171,10 +171,27 @@ textarea {
 
 /* ── Shared building blocks ─────────────────────────────── */
 
-/* Icons are blue for websites. This makes them green for Android apps. */
-.is-android {
-  --hex: var(--leaf-soft);
-  --hex-icon: var(--leaf-text);
+/* Every product type has a color: a soft background, readable text, a solid fill and a nest tile. */
+.tone-blue { --hex: var(--accent-soft); --hex-icon: var(--accent); --solid: #1a6fe8; --tile: #e0ecff; --tile-icon: #1558bd; }
+.tone-green { --hex: var(--leaf-soft); --hex-icon: var(--leaf-text); --solid: #34a853; --tile: #dcf5e3; --tile-icon: #14783a; }
+.tone-purple { --hex: #f1ecfd; --hex-icon: #6840c4; --solid: #7c4ddb; --tile: #eae0ff; --tile-icon: #5f35bd; }
+.tone-teal { --hex: #e1f4f4; --hex-icon: #0b6b70; --solid: #0f8f95; --tile: #d3f3f3; --tile-icon: #0a686d; }
+.tone-red { --hex: #fdeceb; --hex-icon: #b3291e; --solid: #d6402f; --tile: #ffe1dd; --tile-icon: #ad2a1d; }
+.tone-pink { --hex: #fdeaf3; --hex-icon: #a81d64; --solid: #d63384; --tile: #ffdeed; --tile-icon: #a51c61; }
+.tone-gray { --hex: #efeff3; --hex-icon: #4c4d57; --solid: #6b6c78; --tile: #e9ebf1; --tile-icon: #444651; }
+.dark .tone-purple { --hex: #281e42; --hex-icon: #c3a9ff; }
+.dark .tone-teal { --hex: #10302f; --hex-icon: #7ad9d6; }
+.dark .tone-red { --hex: #3a1d1b; --hex-icon: #ffa59c; }
+.dark .tone-pink { --hex: #3a1a2a; --hex-icon: #ff9fca; }
+.dark .tone-gray { --hex: #27272e; --hex-icon: #c8c9d3; }
+
+/* Page text from the server. The app replaces it, so it only shows when that takes long. */
+.shell {
+  animation: show 0s 1.2s both;
+}
+
+@keyframes show {
+  from { visibility: hidden; }
 }
 
 .container {
@@ -206,13 +223,54 @@ textarea {
   font-size: 1.3rem;
 }
 
-.prose p, .prose ul {
+.prose p, .prose ul, .prose ol, .prose table {
   margin-bottom: 14px;
   color: var(--text-muted);
 }
 
-.prose ul {
+.prose ul, .prose ol {
   padding-left: 22px;
+}
+
+.prose h3 {
+  margin: 28px 0 8px;
+}
+
+.prose h4 {
+  margin: 22px 0 6px;
+}
+
+.prose img {
+  display: block;
+  margin: 24px 0;
+  border-radius: var(--radius);
+}
+
+.prose blockquote {
+  margin: 24px 0;
+  padding: 18px 24px;
+  background: var(--surface-sunken);
+  border-radius: var(--radius);
+}
+
+.prose blockquote p {
+  margin: 0;
+  color: var(--text);
+}
+
+.prose hr {
+  margin: 32px 0;
+  border: none;
+  border-top: 1px solid var(--border);
+}
+
+.prose pre {
+  margin: 20px 0;
+  padding: 16px 18px;
+  overflow-x: auto;
+  font-size: 0.9rem;
+  background: var(--surface-sunken);
+  border-radius: var(--radius-small);
 }
 
 /* Short pages: headings on the left, large answers on the right. */
@@ -232,6 +290,10 @@ textarea {
   max-width: 54ch;
   margin-bottom: 28px;
   color: var(--text-muted);
+}
+
+.topics div > * + * {
+  margin-top: 12px;
 }
 
 .topics ul {

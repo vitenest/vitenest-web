@@ -1,22 +1,17 @@
 import { useState } from 'react';
 import { ExternalLink, Pencil, Plus, Star, Trash2 } from 'lucide-react';
 import { api, useApi } from '../../lib/api';
-import { isComingSoon } from '../../lib/kind';
+import { inSentence, isComingSoon } from '../../../shared/types';
 import AppForm from './AppForm';
 import { Loaded, PageHeader } from './ui';
 import styles from './Admin.module.css';
 
-const COPY = {
-  Website: { title: 'Websites', description: 'Websites listed on ViteNest.', add: 'Add website' },
-  'Android App': { title: 'Android apps', description: 'Android apps listed on ViteNest.', add: 'Add app' },
-};
-
-export default function AdminApps({ section }) {
+/** The products of one type. */
+export default function AdminApps({ type }) {
   const apps = useApi('/api/apps');
   const categories = useApi('/api/categories');
   const [editing, setEditing] = useState(null); // null, 'new' or the full app
-  const copy = COPY[section];
-  const visible = apps.data?.filter((app) => app.section === section) ?? [];
+  const visible = apps.data?.filter((app) => app.section === type.key) ?? [];
 
   function reload() {
     apps.reload();
@@ -53,8 +48,8 @@ export default function AdminApps({ section }) {
 
   return (
     <>
-      <PageHeader title={copy.title} description={copy.description}>
-        <button className="btn-primary" onClick={() => setEditing('new')}><Plus size={18} /> {copy.add}</button>
+      <PageHeader title={type.plural} description={`Everything listed under ${inSentence(type.plural)}.`}>
+        <button className="btn-primary" onClick={() => setEditing('new')}><Plus size={18} /> Add {inSentence(type.name)}</button>
       </PageHeader>
       <Loaded request={apps}>
         {visible.length === 0 ? (
@@ -76,7 +71,7 @@ export default function AdminApps({ section }) {
                 {visible.map((app) => (
                   <tr key={app.id}>
                     <td>
-                      {app.name}{' '}
+                      <a href={`/app/${app.appSlug}`} target="_blank" rel="noopener">{app.name}</a>{' '}
                       {app.isFeatured && <Star size={15} color="var(--star)" fill="var(--star)" aria-label="Featured" />}
                     </td>
                     <td>{categories.data?.find((c) => c.id === app.categoryId)?.name ?? 'None'}</td>
@@ -109,7 +104,7 @@ export default function AdminApps({ section }) {
       {editing && (
         <AppForm
           app={editing === 'new' ? null : editing}
-          section={section}
+          type={type}
           categories={categories.data ?? []}
           onClose={() => setEditing(null)}
           onSaved={reload}

@@ -48,7 +48,7 @@
   place-items: center;
   height: 500px;
   overflow: hidden;
-  background: var(--nest);
+  background: radial-gradient(circle at 50% 45%, #2b80f5, var(--nest) 62%);
   border-radius: 24px;
 }
 
@@ -66,7 +66,6 @@
 }
 
 .legend a {
-  --dot: var(--nest);
   display: flex;
   align-items: center;
   gap: 9px;
@@ -86,12 +85,9 @@
   content: '';
   width: 12px;
   height: 13px;
-  background: var(--dot);
+  background: var(--solid, var(--yolk));
   clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
 }
-
-.legend [data-kind='android'] { --dot: var(--leaf); }
-.legend [data-kind='idea'] { --dot: var(--yolk); }
 
 .search {
   display: flex;
@@ -131,6 +127,19 @@
 
 .section {
   padding-bottom: 88px;
+}
+
+.heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 24px;
+  margin-bottom: 24px;
+}
+
+.heading a {
+  font-weight: 600;
 }
 
 .columns {
@@ -173,7 +182,7 @@
   transform: rotate(45deg);
 }
 
-.faq p {
+.faq p, .faq ul {
   max-width: 60ch;
   padding-bottom: 18px;
   color: var(--text-muted);

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { CircleCheck } from 'lucide-react';
 import { api } from '../lib/api';
+import { useCaptcha } from './useCaptcha';
 
 /**
  * Sends a message to the admin inbox. Input names match the API:
@@ -9,6 +10,7 @@ import { api } from '../lib/api';
 export default function MessageForm({ kind, children, submitLabel, successTitle, successText, className }) {
   const [status, setStatus] = useState('idle');
   const [error, setError] = useState('');
+  const { start, placeBox, getToken, reset } = useCaptcha();
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -16,11 +18,12 @@ export default function MessageForm({ kind, children, submitLabel, successTitle,
     setStatus('sending');
     setError('');
     try {
-      await api('/api/messages', { method: 'POST', body: { kind, ...fields } });
+      await api('/api/messages', { method: 'POST', body: { ...fields, kind, captcha: await getToken(kind) } });
       setStatus('sent');
     } catch (err) {
       setError(err.message);
       setStatus('idle');
+      reset();
     }
   }
 
@@ -35,10 +38,11 @@ export default function MessageForm({ kind, children, submitLabel, successTitle,
   }
 
   return (
-    <form onSubmit={handleSubmit} className={className}>
+    <form onSubmit={handleSubmit} onFocus={start} className={className}>
       {children}
       {/* Trap for bots. People never see or reach this field. */}
       <input type="text" name="company" tabIndex={-1} autoComplete="off" aria-hidden="true" className="visually-hidden" />
+      {placeBox && <div ref={placeBox} style={{ minHeight: 78, marginBottom: 16 }} />}
       {error && <p role="alert" className="error-message" style={{ marginBottom: 16 }}>{error}</p>}
       <button type="submit" className="btn-primary" disabled={status === 'sending'}>
         {status === 'sending' ? 'Sending…' : submitLabel}

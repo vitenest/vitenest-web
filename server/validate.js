@@ -78,3 +78,9 @@ export function domainName(value) {
   }
   return host;
 }
+
+/** An image link. Listings from before R2 have paths on this site. */
+export function imageUrl(value, label, options) {
+  if (typeof value === 'string' && /^\/(?![/\\])/.test(value.trim())) return text(value, label, { max: 2000 });
+  return httpUrl(value, label, options);
+}

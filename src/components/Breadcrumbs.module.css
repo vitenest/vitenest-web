@@ -1,0 +1,24 @@
+.trail {
+  margin-bottom: 20px;
+  font-size: 0.9375rem;
+}
+
+.trail ol {
+  display: flex;
+  flex-wrap: wrap;
+  list-style: none;
+}
+
+.trail li + li::before {
+  content: '/';
+  margin: 0 9px;
+  color: var(--border-strong);
+}
+
+.trail a {
+  color: var(--text-muted);
+}
+
+.trail a:hover {
+  color: var(--accent);
+}

@@ -1,0 +1,18 @@
+.logo {
+  font-weight: 750;
+  letter-spacing: -0.03em;
+  color: var(--accent);
+}
+
+/* Deep enough to read on white. The dark theme and dark areas use the full yellow. */
+.logo > span {
+  color: #e39c00;
+}
+
+.onDark {
+  color: #8ab8ff;
+}
+
+.onDark > span, :global(html.dark) .logo > span {
+  color: var(--yolk);
+}

@@ -3,19 +3,6 @@
   padding-bottom: 24px;
 }
 
-.back, .back:hover {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin-bottom: 32px;
-  font-size: 0.9375rem;
-  color: var(--text-muted);
-}
-
-.back:hover {
-  color: var(--text);
-}
-
 .header {
   display: grid;
   grid-template-columns: auto 1fr auto;
@@ -50,33 +37,134 @@
   border-radius: var(--radius);
 }
 
-.about {
-  max-width: 64ch;
+.links {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  text-align: center;
 }
 
-.about p {
-  margin-top: 10px;
+.soon {
+  font-size: 0.9375rem;
   color: var(--text-muted);
-  white-space: pre-line;
-  overflow-wrap: anywhere;
 }
 
-.about .added {
-  font-size: 0.95rem;
+.body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 260px;
+  gap: 64px;
+  align-items: start;
+}
+
+.body > div > h2:first-child {
+  margin-top: 0;
+}
+
+.features {
+  display: grid;
+  gap: 10px;
+  list-style: none;
+}
+
+:global(.prose) .features {
+  padding: 0;
+}
+
+.features li {
+  display: flex;
+  gap: 10px;
+}
+
+.features svg {
+  flex-shrink: 0;
+  margin-top: 4px;
+  color: var(--success);
+}
+
+.faq {
+  border-bottom: 1px solid var(--border);
+}
+
+.faq summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 14px 0;
+  font-weight: 550;
+  list-style: none;
+  cursor: pointer;
+}
+
+.faq summary::-webkit-details-marker {
+  display: none;
+}
+
+.faq svg {
+  flex-shrink: 0;
+  transition: transform var(--speed);
+}
+
+.faq[open] svg {
+  transform: rotate(45deg);
+}
+
+.facts div {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.facts dt {
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+
+.facts dd {
+  font-weight: 550;
 }
 
 .legal {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px 28px;
-  margin-top: 32px;
+  display: grid;
+  gap: 10px;
+  margin-top: 20px;
 }
 
 .legal a {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.legal a:hover {
+  color: var(--accent);
+}
+
+/* Without a description, the facts and links sit in one row. */
+.short aside, .short dl {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 40px;
+}
+
+.short .legal {
+  display: flex;
+  gap: 12px 28px;
+  margin: 0;
+}
+
+.short .facts div {
+  border: none;
+}
+
+.related {
+  margin-top: 64px;
+}
+
+.related h2 {
+  margin-bottom: 18px;
 }
 
 .lightbox {
@@ -116,8 +204,13 @@
     grid-template-columns: auto 1fr;
   }
 
-  .header > a {
+  .links {
     grid-column: 1 / -1;
+  }
+
+  .body {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 36px;
   }
 
   .screenshots img {

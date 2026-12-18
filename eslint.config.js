@@ -19,7 +19,7 @@ export default defineConfig([
     },
   },
   {
-    files: ['server.js', 'vite.config.js', 'server/**/*.js', 'scripts/**/*.js', 'tests/**/*.js'],
+    files: ['server.js', 'vite.config.js', 'server/**/*.js', 'shared/**/*.js', 'scripts/**/*.js', 'tests/**/*.js'],
     ignores: ['server/embed-loader.js'],
     languageOptions: { globals: globals.node },
   },

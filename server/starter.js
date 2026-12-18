@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { freeSlug } from './db.js';
 import { HttpError, slugify } from './validate.js';
 
 // A first collection that shows visitors what ViteNest is making. Everything can
@@ -40,7 +41,7 @@ export async function addStarterTools(db, linkFor = () => '') {
       const existing = await tx.query('SELECT id FROM categories WHERE name = $1 AND section = $2', [name, section]);
       const id = existing.rows[0]?.id ?? crypto.randomUUID();
       if (!existing.rows[0]) {
-        await tx.query('INSERT INTO categories (id, name, section) VALUES ($1, $2, $3)', [id, name, section]);
+        await tx.query('INSERT INTO categories (id, name, section, slug, is_featured) VALUES ($1, $2, $3, $4, TRUE)', [id, name, section, await freeSlug(tx, 'categories', slugify(name), id)]);
       }
       categories.set(name, { id, section });
     }

@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import http from 'node:http';
+import net from 'node:net';
 import { after, before, test } from 'node:test';
 import jwt from 'jsonwebtoken';
 import { createApp } from '../server/app.js';
@@ -7,6 +9,7 @@ import { loadConfig } from '../server/config.js';
 import { connect, embeddedPostgres, migrate } from '../server/db.js';
 import { detectType } from '../server/storage.js';
 import { addStarterTools } from '../server/starter.js';
+import { parse } from '../shared/markdown.js';
 import { hostAllowed, pickWeighted, youtubeId } from '../server/routes/embed.js';
 
 const PASSWORD = 'test-password-for-ci';
@@ -44,6 +47,8 @@ before(async () => {
   await migrate(db); // must be safe to run on every start
   await syncBuiltinAdmin(db, config);
   server = createApp({ db, config }).listen(0);
+  // The built-in database blocks for seconds when it starts. Kept connections must survive that.
+  server.keepAliveTimeout = 60_000;
   await new Promise((resolve) => server.once('listening', resolve));
   base = `http://localhost:${server.address().port}`;
   const session = await login('admin', PASSWORD);
@@ -131,12 +136,269 @@ test('listings without a link are coming soon, and the starter set needs an empt
   await empty.close();
 });
 
+test('page content: edit, reject unsafe input, show in the page, restore', async () => {
+  const about = { title: 'About us', intro: '</script><b>Hi</b>', sections: [{ heading: 'One', text: 'Text' }] };
+  assert.equal((await call('PUT', '/api/admin/content/about', about, { as: null })).status, 401);
+  assert.equal((await call('PUT', '/api/admin/content/nope', about)).status, 404);
+  assert.equal((await call('PUT', '/api/admin/content/constructor', about)).status, 404);
+  assert.equal((await call('PUT', '/api/admin/content/about', { ...about, title: ' ' })).status, 400);
+  assert.equal((await call('PUT', '/api/admin/content/about', { ...about, extra: 'x' })).data.extra, undefined);
+  assert.equal((await call('GET', '/api/content', null, { as: null })).data.about.title, 'About us');
+
+  const menus = { header: [{ label: 'Bad', link: 'javascript:alert(1)' }], buttonLabel: 'Go', buttonLink: '/request', footer: [] };
+  assert.equal((await call('PUT', '/api/admin/content/menus', menus)).status, 400);
+  assert.equal((await call('PUT', '/api/admin/content/menus', { ...menus, header: [{ label: 'Bad', link: '//evil.com' }] })).status, 400);
+  assert.equal((await call('PUT', '/api/admin/content/layout', { sections: [{ id: 'ads' }, { id: 'ads' }] })).status, 400);
+
+  const page = await call('GET', '/about', null, { as: null });
+  assert.equal(page.status, 200);
+  assert.match(page.data, /id="site-data">.*About us/);
+  assert.doesNotMatch(page.data, /<b>Hi/);
+  assert.match(page.data, /<title>About us \| ViteNest<\/title>/);
+
+  assert.equal((await call('DELETE', '/api/admin/content/about')).status, 200);
+  assert.equal((await call('GET', '/api/content')).data.about, undefined);
+});
+
+test('categories: only chosen ones are featured, and they can be renamed', async () => {
+  const plain = await call('POST', '/api/admin/categories', { name: 'Games', section: 'Android App' });
+  assert.equal(plain.data.isFeatured, false);
+  const edited = await call('PUT', `/api/admin/categories/${plain.data.id}`, { name: 'Fun', isFeatured: true });
+  assert.deepEqual([edited.data.name, edited.data.section, edited.data.isFeatured], ['Fun', 'Android App', true]);
+  assert.equal((await call('PUT', '/api/admin/categories/nope', { name: 'x' })).status, 404);
+});
+
 test('contact messages are stored, bots are dropped', async () => {
   const message = { kind: 'contact', name: 'Visitor', email: 'visitor@example.com', body: 'Hello' };
   assert.equal((await call('POST', '/api/messages', message, { as: null })).status, 201);
   assert.equal((await call('POST', '/api/messages', { ...message, company: 'spam' }, { as: null })).status, 201);
   assert.equal((await call('POST', '/api/messages', { ...message, email: 'nope' }, { as: null })).status, 400);
-  assert.equal((await call('GET', '/api/admin/messages')).data.length, 1);
+  assert.equal((await call('GET', '/api/admin/messages?kind=contact')).data.length, 1);
+  assert.equal((await call('GET', '/api/admin/messages?kind=request')).data.length, 0);
+});
+
+/** Waits for work the server does after it has answered. */
+async function until(check) {
+  for (let i = 0; i < 100; i++) {
+    const result = await check();
+    if (result) return result;
+    await new Promise((resolve) => setTimeout(resolve, 30));
+  }
+  throw new Error('Waited too long');
+}
+
+const listen = (srv) => new Promise((resolve) => srv.listen(0, '127.0.0.1', () => resolve(srv.address().port)));
+
+/** Just enough of a mail server to receive an email. */
+function fakeMailServer(mails) {
+  return net.createServer((socket) => {
+    let data = null;
+    socket.on('error', () => {});
+    socket.write('220 test\r\n');
+    socket.on('data', (chunk) => {
+      for (const line of chunk.toString().split('\r\n').slice(0, -1)) {
+        if (data !== null) {
+          if (line === '.') { mails.push(data); data = null; socket.write('250 ok\r\n'); } else data += `${line}\n`;
+        } else if (line.startsWith('EHLO')) socket.write('250-test\r\n250 AUTH PLAIN\r\n');
+        else if (line.startsWith('AUTH')) socket.write(line.endsWith(Buffer.from('\0user\0smtp-secret').toString('base64')) ? '235 ok\r\n' : '535 wrong password\r\n');
+        else if (line === 'DATA') { data = ''; socket.write('354 go\r\n'); } else if (line === 'QUIT') socket.end('221 bye\r\n');
+        else socket.write('250 ok\r\n');
+      }
+    });
+  });
+}
+
+test('product types: add, use, protect, delete', async () => {
+  const type = { name: 'POS app', plural: 'POS apps', icon: 'Store', tone: 'pink', display: 'cards', schemaType: 'SoftwareApplication', button: 'Get it', intro: 'For shops.' };
+  assert.equal((await call('POST', '/api/admin/types', { ...type, tone: 'yellow' })).status, 400);
+  const added = await call('POST', '/api/admin/types', type);
+  assert.equal(added.status, 201);
+  assert.equal(added.data.slug, 'pos-apps');
+  assert.ok((await call('GET', '/api/types', null, { as: null })).data.some((t) => t.slug === 'pos-apps'));
+
+  const app = await call('POST', '/api/admin/apps', { name: 'Till', section: added.data.key, link: 'https://till.example.com' });
+  assert.equal(app.status, 201);
+  assert.equal((await call('DELETE', `/api/admin/types/${added.data.key}`)).status, 409);
+  const page = await call('GET', '/tools/pos-apps', null, { as: null });
+  assert.equal(page.status, 200);
+  assert.match(page.data, /<h1>POS apps<\/h1>.*Till/);
+  await call('DELETE', `/api/admin/apps/${app.data.id}`);
+  assert.equal((await call('DELETE', `/api/admin/types/${added.data.key}`)).status, 200);
+  assert.equal((await call('GET', '/tools/pos-apps', null, { as: null })).status, 404);
+});
+
+test('search engines get titles, schema, redirects and real 404s', async () => {
+  const category = await call('POST', '/api/admin/categories', { name: 'Ranking', section: 'Website', description: 'Tools **for** ranking.' });
+  assert.equal(category.data.slug, 'ranking');
+  const product = {
+    name: 'Rank "Me" </script>', section: 'Website', categoryId: category.data.id, link: 'https://rank.example.com', appSlug: 'rank-me',
+    description: 'A tool that ranks.', content: '## How\n\nText <img src=x onerror=alert(1)>', features: ['Fast'], faqs: [{ question: 'Why?', answer: 'Because.' }],
+    links: [{ label: 'Play Store', url: 'https://play.google.com/store/apps/details?id=x' }],
+  };
+  assert.equal((await call('POST', '/api/admin/apps', { ...product, links: [{ label: 'x', url: 'javascript:alert(1)' }] })).status, 400);
+  const app = await call('POST', '/api/admin/apps', product);
+  assert.equal(app.status, 201);
+  const get = (path) => call('GET', path, null, { as: null });
+  const schemaOf = (html) => JSON.parse(/<script type="application\/ld\+json" data-seo>(.*?)<\/script>/.exec(html)[1])['@graph'];
+
+  const page = await get('/app/rank-me');
+  assert.equal(page.status, 200);
+  assert.match(page.data, /<link rel="canonical" href="https:\/\/vitenest\.com\/app\/rank-me"/);
+  assert.doesNotMatch(page.data, /<img src=x/);
+  const schema = schemaOf(page.data);
+  assert.deepEqual(schema.map((item) => item['@type']), ['BreadcrumbList', 'WebApplication', 'FAQPage']);
+  assert.equal(schema[1].offers.price, 0);
+  assert.equal(schema[1].aggregateRating, undefined); // ratings are never made up
+
+  // A planned product is not described as software people can get.
+  const planned = await call('POST', '/api/admin/apps', { name: 'Planned One', section: 'Website' });
+  assert.deepEqual(schemaOf((await get('/app/planned-one')).data).map((item) => item['@type']), ['BreadcrumbList']);
+
+  assert.match((await get('/category/ranking')).data, /<h1>Ranking<\/h1>.*Tools <strong>for<\/strong> ranking/);
+  const old = await get(`/tools?category=${category.data.id}`);
+  assert.deepEqual([old.status, old.headers.get('location')], [301, '/category/ranking']);
+  assert.equal((await get('/tools?section=Android+App')).headers.get('location'), '/tools/android-apps');
+  assert.equal((await get('/about/')).headers.get('location'), '/about');
+  for (const path of ['/nope', '/app/nope', '/category/nope', '/blog/nope']) assert.equal((await get(path)).status, 404, path);
+  assert.match((await get('/tools?q=x')).data, /noindex/);
+  assert.match((await get('/admin')).data, /noindex/);
+
+  const sitemap = (await get('/sitemap.xml')).data;
+  assert.match(sitemap, /\/app\/rank-me<\/loc><lastmod>/);
+  assert.doesNotMatch(sitemap, /\/legal\/|\/blog</);
+  await call('PUT', `/api/admin/apps/${app.data.id}`, { isNoindex: true });
+  assert.doesNotMatch((await get('/sitemap.xml')).data, /rank-me/);
+  assert.match((await get('/app/rank-me')).data, /content="noindex/);
+  assert.match((await get('/llms.txt')).data, /^# ViteNest/);
+  await call('DELETE', `/api/admin/apps/${planned.data.id}`);
+});
+
+test('every product has a privacy policy with its own name', async () => {
+  const app = await call('POST', '/api/admin/apps', { name: 'Solo Notes', section: 'Android App' });
+  const page = () => call('GET', '/legal/solo-notes/privacy', null, { as: null });
+  const automatic = await page();
+  assert.equal(automatic.status, 200);
+  const text = /<main>(.*)<\/main>/s.exec(automatic.data)[1];
+  assert.match(text, /Solo Notes/);
+  assert.doesNotMatch(text, /ViteNest/);
+  assert.match(automatic.data, /content="noindex/);
+
+  await call('PUT', `/api/admin/apps/${app.data.id}`, { hasLegal: true, privacyPolicy: { title: 'Privacy', slug: 'privacy', headline: '', content: 'My own words.' } });
+  assert.match((await page()).data, /My own words\./);
+  // The document that was not written still comes from the website.
+  assert.equal((await call('GET', '/legal/solo-notes/terms', null, { as: null })).status, 200);
+});
+
+test('blog: drafts and planned posts stay hidden, published ones are listed', async () => {
+  const post = { title: 'Merge PDF files', content: '## Step one\n\nText with a [link](javascript:alert(1)).', isPublished: false };
+  assert.equal((await call('POST', '/api/admin/posts', post, { as: null })).status, 401);
+  const saved = await call('POST', '/api/admin/posts', post);
+  assert.equal(saved.status, 201);
+  const url = `/api/admin/posts/${saved.data.id}`;
+  const view = () => call('GET', '/blog/merge-pdf-files', null, { as: null });
+  assert.equal((await view()).status, 404);
+  assert.equal((await call('GET', '/api/posts/merge-pdf-files', null, { as: null })).status, 404);
+
+  await call('PUT', url, { ...saved.data, isPublished: true, publishedAt: new Date(Date.now() + 86_400_000).toISOString() });
+  assert.equal((await view()).status, 404);
+  assert.equal((await call('GET', '/api/posts', null, { as: null })).data.length, 0);
+
+  await call('PUT', url, { ...saved.data, isPublished: true });
+  const page = await view();
+  assert.equal(page.status, 200);
+  assert.match(page.data, /<h2 id="step-one">Step one<\/h2>/);
+  assert.match(page.data, /"@type":"BlogPosting"/);
+  assert.doesNotMatch(page.data, /href="javascript:/);
+  assert.match((await call('GET', '/blog/rss.xml', null, { as: null })).data, /<title>Merge PDF files<\/title>/);
+  assert.match((await call('GET', '/sitemap.xml', null, { as: null })).data, /\/blog\/merge-pdf-files/);
+});
+
+test('markdown becomes blocks and never HTML', () => {
+  const types = parse('# One\n\n### Three\ntext\n- a\n- b\n\n1. x\n\n> q\n\n![alt](/a.png)\n\n| A | B |\n| - | - |\n| 1 | 2 |\n\n```\n<b>\n```\n---').map((block) => block.type);
+  assert.deepEqual(types, ['heading', 'heading', 'paragraph', 'list', 'list', 'quote', 'image', 'table', 'code', 'rule']);
+  assert.equal(parse('# One')[0].level, 2); // the title is the only H1
+  assert.deepEqual(parse('![x](javascript:alert(1))').filter((block) => block.type === 'image'), []);
+});
+
+test('settings: admins only, secrets stay on the server, alerts are sent', async (t) => {
+  await call('POST', '/api/admin/users', { username: 'settings-editor', password: 'another-long-password', name: 'E', role: 'editor' });
+  const editor = await login('settings-editor', 'another-long-password');
+  assert.equal(editor.status, 200);
+  assert.equal((await call('GET', '/api/admin/settings', null, { as: editor.cookie })).status, 403);
+
+  const mails = [];
+  const mailServer = fakeMailServer(mails);
+  t.after(() => mailServer.close());
+  const port = await listen(mailServer);
+  const account = { name: 'Main', host: '127.0.0.1', port, security: 'none', username: 'user', password: 'smtp-secret', fromName: 'Site', fromEmail: 'site@example.com' };
+  const added = await call('POST', '/api/admin/settings/smtp', account);
+  assert.equal(added.status, 201);
+  const stored = await db.query('SELECT password FROM smtp_accounts');
+  assert.doesNotMatch(stored.rows[0].password, /smtp-secret/);
+  assert.doesNotMatch(JSON.stringify((await call('GET', '/api/admin/settings')).data) + JSON.stringify(added.data), /smtp-secret|"password"/);
+
+  // The saved password must not go to a server that was typed in later.
+  const url = `/api/admin/settings/smtp/${added.data.id}`;
+  assert.equal((await call('PUT', url, { ...account, password: '', host: 'evil.example.com' })).status, 400);
+  assert.equal((await call('PUT', url, { ...account, password: '', name: 'Renamed' })).status, 200);
+  assert.equal((await call('POST', `${url}/test`, { to: 'me@example.com' })).status, 200);
+  assert.equal(mails.length, 1);
+
+  const alerts = { smtpId: added.data.id, recipients: ['me@example.com', 'you@example.com'], kinds: { contact: true, request: true, newsletter: false } };
+  assert.equal((await call('PUT', '/api/admin/settings/notifications', { ...alerts, recipients: [] })).status, 400);
+  assert.equal((await call('PUT', '/api/admin/settings/notifications', alerts)).status, 200);
+  assert.equal((await call('DELETE', url)).status, 409);
+
+  const idea = { kind: 'request', subject: 'Alarm\r\nBcc: spam@example.com', body: 'Please build it' };
+  assert.equal((await call('POST', '/api/messages', idea, { as: null })).status, 201);
+  await until(() => mails.length === 2);
+  assert.match(mails[1], /To: me@example.com, you@example.com/);
+  assert.match(mails[1], /Please build it/);
+  assert.doesNotMatch(mails[1].split('\n\n')[0], /^Bcc:/m); // visitors cannot add headers
+  const inbox = () => call('GET', '/api/admin/messages?kind=request');
+  await until(async () => (await inbox()).data[0].emailStatus === 'sent');
+
+  // A broken mail server never loses the message.
+  mailServer.close();
+  assert.equal((await call('POST', '/api/messages', { ...idea, subject: 'Second' }, { as: null })).status, 201);
+  await until(async () => (await inbox()).data.some((m) => m.subject === 'Second' && m.emailStatus.startsWith('failed')));
+});
+
+test('tag manager and reCAPTCHA', async (t) => {
+  const google = { gtmId: 'gtm-abc1234', searchConsole: '<meta name="google-site-verification" content="abcdefghijklmnopqrstuvwxyz" />', captcha: 'off' };
+  assert.equal((await call('PUT', '/api/admin/settings/google', { ...google, gtmId: "GTM-1');alert(1)//" })).status, 400);
+  assert.equal((await call('PUT', '/api/admin/settings/google', { ...google, captcha: 'v3' })).status, 400);
+  assert.equal((await call('PUT', '/api/admin/settings/google', google)).status, 200);
+  const home = (await call('GET', '/', null, { as: null })).data;
+  assert.match(home, /GTM-ABC1234/);
+  assert.match(home, /google-site-verification" content="abcdefghijklmnopqrstuvwxyz"/);
+  assert.doesNotMatch((await call('GET', '/admin')).data, /GTM-ABC1234/);
+
+  let answer;
+  const checker = http.createServer((req, res) => {
+    let body = '';
+    req.on('data', (chunk) => { body += chunk; });
+    req.on('end', () => {
+      assert.equal(new URLSearchParams(body).get('secret'), 'captcha-secret');
+      res.end(JSON.stringify(answer));
+    });
+  });
+  t.after(() => checker.close());
+  config.captchaUrl = `http://127.0.0.1:${await listen(checker)}`;
+  const keys = { captcha: 'v3', captchaSiteKey: 'a'.repeat(40), captchaSecret: 'captcha-secret' };
+  assert.equal((await call('PUT', '/api/admin/settings/google', keys)).status, 200);
+  const settings = await call('GET', '/api/admin/settings');
+  assert.equal(settings.data.google.hasCaptchaSecret, true);
+  assert.doesNotMatch(JSON.stringify(settings.data), /captcha-secret/);
+  assert.doesNotMatch((await call('GET', '/', null, { as: null })).data, /captcha-secret|captchaSecret/);
+
+  const send = (captcha) => call('POST', '/api/messages', { kind: 'newsletter', email: 'a@example.com', captcha }, { as: null });
+  assert.equal((await send()).status, 400);
+  answer = { success: true, score: 0.1 };
+  assert.equal((await send('token')).status, 400);
+  answer = { success: true, score: 0.9 };
+  assert.equal((await send('token')).status, 201);
+  await call('PUT', '/api/admin/settings/google', { captcha: 'off' });
 });
 
 test('ad manager end to end', async () => {

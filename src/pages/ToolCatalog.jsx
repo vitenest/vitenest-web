@@ -1,61 +1,91 @@
-import { useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { categoryMeta, textMeta, typeMeta } from '../../shared/seo';
+import { byImportance, typeOf } from '../../shared/types';
 import AppGrid from '../components/AppGrid';
 import Page from '../components/Page';
+import Rich from '../components/Rich';
+import { useContent, useSite } from '../context/useContent';
 import { useApi } from '../lib/api';
+import NotFound from './NotFound';
 import styles from './ToolCatalog.module.css';
 
-const SECTIONS = [['', 'Everything'], ['Website', 'Websites'], ['Android App', 'Android apps']];
-
+/** All tools, the tools of one type (/tools/websites) or those of one category (/category/pdf). */
 export default function ToolCatalog() {
-  // Filters live in the address, so a filtered list can be shared or bookmarked.
+  const site = useSite();
+  const t = useContent('tools');
+  const navigate = useNavigate();
+  const { typeSlug, categorySlug } = useParams();
   const [params, setParams] = useSearchParams();
   const { data: apps, error, isLoading } = useApi('/api/apps');
-  const { data: categories } = useApi('/api/categories');
+  const { data: categories, error: categoryError } = useApi('/api/categories');
 
   const query = params.get('q') ?? '';
-  const section = params.get('section') ?? '';
-  const category = params.get('category') ?? '';
+  const search = query && `?q=${encodeURIComponent(query)}`;
 
-  function setFilters(changes) {
-    const next = new URLSearchParams(params);
-    for (const [key, value] of Object.entries(changes)) {
-      if (value) next.set(key, value);
-      else next.delete(key);
-    }
-    setParams(next, { replace: true });
-  }
+  // Addresses from before types and categories had their own pages.
+  const oldType = site.types.find((type) => type.key === params.get('section'));
+  const oldCategory = categories?.find((category) => category.id === params.get('category'));
+  if (oldCategory) return <Navigate to={`/category/${oldCategory.slug}${search}`} replace />;
+  if (oldType && !params.get('category')) return <Navigate to={`/tools/${oldType.slug}${search}`} replace />;
 
+  const category = categorySlug && categories?.find((c) => c.slug === categorySlug);
+  const type = category ? typeOf(site.types, category.section) : typeSlug && site.types.find((item) => item.slug === typeSlug);
+  if (typeSlug && !type) return <NotFound />;
+  if (categorySlug && !category) return categories ? <NotFound /> : <main className="page"><p className="notice">{categoryError || 'Loading…'}</p></main>;
+
+  const pool = [...(apps ?? [])].sort(byImportance)
+    .filter((app) => (!type || app.section === type.key) && (!category || app.categoryId === category.id));
   const needle = query.trim().toLowerCase();
-  const visible = (apps ?? []).filter((app) =>
-    (!section || app.section === section) &&
-    (!category || app.categoryId === category) &&
-    (!needle || `${app.name} ${app.description}`.toLowerCase().includes(needle)));
-  const sectionCategories = (categories ?? []).filter((c) => !section || c.section === section);
+  const visible = pool.filter((app) => !needle || `${app.name} ${app.description}`.toLowerCase().includes(needle));
+
+  const options = { noindex: Boolean(query) || (apps && !pool.length && Boolean(type)) };
+  const listed = pool.filter((app) => !app.isNoindex);
+  let meta = textMeta(site, 'tools', '/tools', { ...options, items: listed.map((app) => [app.name, `/app/${app.appSlug}`]) });
+  if (category) meta = categoryMeta(site, category, pool, options);
+  else if (type) meta = typeMeta(site, type, pool, options);
+
+  // Types appear once they have something to show.
+  const types = site.types.filter((item) => item === type || apps?.some((app) => app.section === item.key));
 
   return (
-    <Page title="All tools and apps" intro="Every free website, tool and Android app on ViteNest.">
+    <Page
+      meta={meta}
+      title={category?.name ?? type?.plural ?? t.title}
+      intro={category ? '' : type?.intro ?? t.intro}
+      trail={category ? [[t.title, '/tools'], [type.plural, `/tools/${type.slug}`]] : undefined}
+    >
+      {category?.description && <div className={styles.description}><Rich text={category.description} /></div>}
+
+      <nav className={styles.types} aria-label="Type">
+        <Link to={`/tools${search}`} aria-current={type ? undefined : 'page'}>{t.everything}</Link>
+        {types.map((item) => (
+          <Link key={item.key} to={`/tools/${item.slug}${search}`} aria-current={item === type ? 'page' : undefined} className={`tone-${item.tone}`}>
+            {item.plural}
+          </Link>
+        ))}
+      </nav>
       <div className={styles.filters}>
         <input
           type="search"
           aria-label="Search tools and apps"
-          placeholder="Search by name or description"
+          placeholder={t.placeholder}
           value={query}
-          onChange={(e) => setFilters({ q: e.target.value })}
+          onChange={(e) => setParams(e.target.value ? { q: e.target.value } : {}, { replace: true })}
         />
-        <div className={styles.sections} role="group" aria-label="Type">
-          {SECTIONS.map(([value, label]) => (
-            <button
-              key={label}
-              aria-pressed={section === value}
-              onClick={() => setFilters({ section: value, category: '' })}
-            >
-              {label}
-            </button>
+        <select
+          aria-label="Category"
+          value={category?.slug ?? ''}
+          onChange={(e) => {
+            const all = type ? `/tools/${type.slug}` : '/tools';
+            navigate((e.target.value ? `/category/${e.target.value}` : all) + search);
+          }}
+        >
+          <option value="">{t.allCategories}</option>
+          {types.filter((item) => !type || item === type).map((item) => (
+            <optgroup key={item.key} label={item.plural}>
+              {categories?.filter((c) => c.section === item.key).map((c) => <option key={c.id} value={c.slug}>{c.name}</option>)}
+            </optgroup>
           ))}
-        </div>
-        <select aria-label="Category" value={category} onChange={(e) => setFilters({ category: e.target.value })}>
-          <option value="">All categories</option>
-          {sectionCategories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
         </select>
       </div>
 
@@ -64,9 +94,9 @@ export default function ToolCatalog() {
       {visible.length > 0 && <AppGrid apps={visible} />}
       {apps && visible.length === 0 && (
         <div className="panel notice">
-          <h2>Nothing matches</h2>
-          <p>Try a shorter search or a different category.</p>
-          <button className="btn-secondary" onClick={() => setParams({}, { replace: true })}>Clear filters</button>
+          <h2>{t.emptyTitle}</h2>
+          <p>{t.emptyText}</p>
+          <Link to="/tools" className="btn-secondary">{t.everything}</Link>
         </div>
       )}
     </Page>

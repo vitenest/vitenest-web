@@ -1,26 +1,54 @@
 import { useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { Helmet } from 'react-helmet-async';
-import { ArrowLeft, ExternalLink, FileText, X } from 'lucide-react';
+import { Check, ExternalLink, FileText, Plus, X } from 'lucide-react';
+import { legalDocs } from '../../shared/legal';
+import { productMeta } from '../../shared/seo';
+import { byImportance, isComingSoon } from '../../shared/types';
+import AppGrid from '../components/AppGrid';
+import Breadcrumbs from '../components/Breadcrumbs';
 import HexIcon from '../components/HexIcon';
+import Rich from '../components/Rich';
+import { useContent, useSite, useTypeOf } from '../context/useContent';
+import { useSeo } from '../context/useSeo';
 import { useApi } from '../lib/api';
-import { isComingSoon, kindClass } from '../lib/kind';
 import NotFound from './NotFound';
 import styles from './AppDetail.module.css';
 
-export default function AppDetail() {
-  const { appSlug } = useParams();
-  const { data: app, error, isLoading } = useApi(`/api/apps/${encodeURIComponent(appSlug)}`);
+const MAX_RELATED = 3;
+
+function Facts({ app, type }) {
+  const words = useContent('words');
+  const facts = [
+    [words.requirements, app.requirements || (type.platform === 'Any' ? '' : type.platform)],
+    [words.version, app.version],
+    [words.updated, !isComingSoon(app) && new Date(app.updatedAt).toLocaleDateString(undefined, { dateStyle: 'long' })],
+  ].filter(([, value]) => value);
+  return facts.length > 0 && (
+    <dl className={styles.facts}>
+      {facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+    </dl>
+  );
+}
+
+function Product({ app }) {
+  const site = useSite();
+  const typeOf = useTypeOf();
+  const words = useContent('words');
   const { data: categories } = useApi('/api/categories');
+  const { data: apps } = useApi('/api/apps');
   const [zoomed, setZoomed] = useState('');
   const lightbox = useRef(null);
 
-  if (isLoading) return <main className="page"><p className="notice">Loading…</p></main>;
-  if (error) return <NotFound message={error} />;
-
-  const isWebsite = app.section === 'Website';
+  const type = typeOf(app);
   const category = categories?.find((c) => c.id === app.categoryId);
-  const legalDocs = [app.termsOfService, app.privacyPolicy].filter((doc) => doc?.content);
+  const hasDetails = app.features.length > 0 || app.content || app.faqs.length > 0;
+  useSeo(productMeta(site, app, category));
+
+  // The same category first, then the same type.
+  const related = (apps ?? [])
+    .filter((other) => other.id !== app.id && other.section === app.section)
+    .sort((a, b) => (b.categoryId === app.categoryId) - (a.categoryId === app.categoryId) || byImportance(a, b))
+    .slice(0, MAX_RELATED);
 
   function zoom(url) {
     setZoomed(url);
@@ -29,26 +57,30 @@ export default function AppDetail() {
 
   return (
     <main>
-      <Helmet>
-        <title>{`${app.name} | ViteNest`}</title>
-        <meta name="description" content={(app.description || app.name).slice(0, 160)} />
-      </Helmet>
-
       <div className={`container ${styles.hero}`}>
-        <Link to="/tools" className={styles.back}><ArrowLeft size={16} /> All tools</Link>
-        <header className={`${styles.header} ${kindClass(app)}`}>
+        <Breadcrumbs trail={[
+          [type.plural, `/tools/${type.slug}`],
+          ...(category ? [[category.name, `/category/${category.slug}`]] : []),
+        ]} />
+        <header className={`${styles.header} tone-${type.tone}`}>
           <HexIcon icon={app.icon} size={88} />
           <div>
             <h1>{app.name}</h1>
-            <p>{isWebsite ? 'Website' : 'Android app'}{category && ` in ${category.name}`}{isComingSoon(app) && ', coming soon'}</p>
+            <p>{app.description || type.name}</p>
           </div>
-          {isComingSoon(app) ? (
-            <Link to={`/request?idea=${encodeURIComponent(app.name)}`} className="btn-primary">I want this first</Link>
-          ) : (
-            <a href={app.link} target="_blank" rel="noopener noreferrer" className="btn-primary">
-              {isWebsite ? 'Open website' : 'Get the app'} <ExternalLink size={16} />
-            </a>
-          )}
+          <div className={styles.links}>
+            {isComingSoon(app) ? (
+              <>
+                <span className={styles.soon}>{words.comingSoon}</span>
+                <Link to={`/request?idea=${encodeURIComponent(app.name)}`} className="btn-primary">{words.wantFirst}</Link>
+              </>
+            ) : (
+              <a href={app.link} target="_blank" rel="noopener" className="btn-primary">{type.button} <ExternalLink size={16} /></a>
+            )}
+            {app.links.map(({ label, url }) => (
+              <a key={url} href={url} target="_blank" rel="noopener" className="btn-secondary">{label} <ExternalLink size={16} /></a>
+            ))}
+          </div>
         </header>
       </div>
 
@@ -63,20 +95,44 @@ export default function AppDetail() {
           </div>
         )}
 
-        <section className={styles.about}>
-          <h2>About {app.name}</h2>
-          <p>{app.description || 'No description yet.'}</p>
-          {app.createdAt && !isComingSoon(app) && (
-            <p className={styles.added}>Added {new Date(app.createdAt).toLocaleDateString(undefined, { dateStyle: 'long' })}</p>
-          )}
-        </section>
+        <div className={hasDetails ? styles.body : styles.short}>
+          {hasDetails && <div className="prose">
+            {app.features.length > 0 && (
+              <>
+                <h2>{words.features}</h2>
+                <ul className={styles.features}>
+                  {app.features.map((feature) => <li key={feature}><Check size={18} aria-hidden="true" /> {feature}</li>)}
+                </ul>
+              </>
+            )}
+            <Rich text={app.content} />
+            {app.faqs.length > 0 && (
+              <>
+                <h2>{words.questions}</h2>
+                {app.faqs.map(({ question, answer }) => (
+                  <details key={question} className={styles.faq}>
+                    <summary>{question} <Plus size={18} /></summary>
+                    <Rich text={answer} />
+                  </details>
+                ))}
+              </>
+            )}
+          </div>}
+          <aside>
+            <Facts app={app} type={type} />
+            <div className={styles.legal}>
+              {legalDocs(site.content, app).map((doc) => (
+                <Link key={doc.slug} to={`/legal/${app.appSlug}/${doc.slug}`}><FileText size={17} /> {doc.title}</Link>
+              ))}
+            </div>
+          </aside>
+        </div>
 
-        {legalDocs.length > 0 && (
-          <div className={styles.legal}>
-            {legalDocs.map((doc) => (
-              <Link key={doc.slug} to={`/legal/${app.appSlug}/${doc.slug}`}><FileText size={18} /> {doc.title}</Link>
-            ))}
-          </div>
+        {related.length > 0 && (
+          <section className={styles.related}>
+            <h2>{words.related}</h2>
+            <AppGrid apps={related} />
+          </section>
         )}
       </div>
 
@@ -86,4 +142,12 @@ export default function AppDetail() {
       </dialog>
     </main>
   );
+}
+
+export default function AppDetail() {
+  const { appSlug } = useParams();
+  const { data: app, error, isLoading } = useApi(`/api/apps/${encodeURIComponent(appSlug)}`);
+  if (isLoading) return <main className="page"><p className="notice">Loading…</p></main>;
+  if (error) return <NotFound message={error} />;
+  return <Product key={app.id} app={app} />;
 }

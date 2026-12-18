@@ -1,8 +1,15 @@
 import { useCallback, useEffect, useState } from 'react';
 
+/** What the server put into this page: { site, preload }. Missing on the development server. */
+export const embedded = JSON.parse(document.getElementById('site-data')?.textContent ?? 'null');
+
+// Answers the page came with, by address, so it shows without waiting.
+let preload = embedded?.preload ?? {};
+
 /** Calls the ViteNest API. Throws an Error with a message that can be shown to the user. */
 export async function api(path, { method = 'GET', body } = {}) {
   const isForm = body instanceof FormData;
+  if (method !== 'GET') preload = {}; // they may be out of date now
   let res;
   try {
     res = await fetch(path, {
@@ -33,12 +40,13 @@ export function uploadFile(path, file) {
 
 /** Loads a GET endpoint. reload() refreshes while the old data stays on screen. */
 export function useApi(path) {
-  const [state, setState] = useState({ path: null, data: null, error: '' });
+  const [state, setState] = useState({ path, data: preload[path] ?? null, error: '' });
   const [version, setVersion] = useState(0);
 
   useEffect(() => {
     let isCurrent = true;
-    api(path).then(
+    const request = version === 0 && preload[path] ? Promise.resolve(preload[path]) : api(path);
+    request.then(
       (data) => isCurrent && setState({ path, data, error: '' }),
       (err) => isCurrent && setState({ path, data: null, error: err.message }),
     );
@@ -46,6 +54,6 @@ export function useApi(path) {
   }, [path, version]);
 
   const reload = useCallback(() => setVersion((v) => v + 1), []);
-  const { data, error } = state.path === path ? state : { data: null, error: '' };
+  const { data, error } = state.path === path ? state : { data: preload[path] ?? null, error: '' };
   return { data, error, isLoading: !data && !error, reload };
 }

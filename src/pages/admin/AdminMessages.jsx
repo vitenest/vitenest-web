@@ -1,12 +1,19 @@
+import { useParams } from 'react-router-dom';
 import { Mail, MailOpen, Trash2 } from 'lucide-react';
 import { api, useApi } from '../../lib/api';
 import { Badge, Loaded, PageHeader } from './ui';
 import styles from './Admin.module.css';
 
-const KINDS = { contact: 'Contact', request: 'Tool request', newsletter: 'Newsletter sign-up' };
+const KINDS = {
+  request: { title: 'Tool requests', description: 'Ideas sent through the request form.' },
+  contact: { title: 'Contact messages', description: 'Messages sent through the contact form.' },
+  newsletter: { title: 'Subscribers', description: 'Addresses left for news about new tools.' },
+};
 
 export default function AdminMessages() {
-  const request = useApi('/api/admin/messages');
+  const { kind } = useParams();
+  const copy = KINDS[kind] ?? KINDS.contact;
+  const request = useApi(`/api/admin/messages?kind=${KINDS[kind] ? kind : 'contact'}`);
 
   async function change(message, options) {
     try {
@@ -19,16 +26,16 @@ export default function AdminMessages() {
 
   return (
     <>
-      <PageHeader title="Messages" description="Everything sent through the contact, request and newsletter forms." />
+      <PageHeader title={copy.title} description={copy.description} />
       <Loaded request={request}>
         <div className="panel">
           {request.data?.length === 0 && (
-            <div className="notice"><h2>No messages yet</h2><p>New messages from your website appear here.</p></div>
+            <div className="notice"><h2>Nothing here yet</h2><p>New ones from your website appear here.</p></div>
           )}
           {request.data?.map((message) => (
             <article key={message.id} className={styles.message}>
               <div className={styles.messageHeader}>
-                <Badge tone={message.isRead ? 'neutral' : 'accent'}>{KINDS[message.kind]}</Badge>
+                {!message.isRead && <Badge tone="accent">New</Badge>}
                 <strong>{message.subject || message.name || message.email}</strong>
                 {message.email && <a href={`mailto:${message.email}`}>{message.email}</a>}
                 <time dateTime={message.createdAt}>{new Date(message.createdAt).toLocaleString()}</time>
@@ -49,6 +56,7 @@ export default function AdminMessages() {
                 </button>
               </div>
               {message.body && <p>{message.body}</p>}
+              {message.emailStatus.startsWith('failed') && <p className={styles.mailFailed}>The alert email was not sent: {message.emailStatus.slice(8)}</p>}
             </article>
           ))}
         </div>

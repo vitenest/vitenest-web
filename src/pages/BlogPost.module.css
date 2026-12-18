@@ -1,0 +1,53 @@
+.post {
+  max-width: 788px;
+  padding-top: 32px;
+}
+
+.summary {
+  margin-top: 12px;
+  font-size: 1.1875rem;
+  color: var(--text-muted);
+}
+
+.byline {
+  margin: 14px 0 28px;
+  font-size: 0.9375rem;
+  color: var(--text-muted);
+}
+
+.cover {
+  display: block;
+  width: 100%;
+  margin-bottom: 32px;
+  border-radius: 20px;
+}
+
+.contents {
+  margin-bottom: 32px;
+  padding: 18px 24px;
+  background: var(--surface-sunken);
+  border-radius: var(--radius);
+}
+
+.contents ul {
+  display: grid;
+  gap: 6px;
+  list-style: none;
+}
+
+.text {
+  max-width: none;
+  font-size: 1.0625rem;
+}
+
+.text h2, .text h3 {
+  scroll-margin-top: 88px;
+}
+
+.products {
+  margin-top: 72px;
+}
+
+.products h2 {
+  margin-bottom: 18px;
+}

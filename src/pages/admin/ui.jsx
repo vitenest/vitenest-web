@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { Helmet } from 'react-helmet-async';
 import { Check, Copy, X } from 'lucide-react';
 import styles from './Admin.module.css';
 
 export function PageHeader({ title, description, children }) {
+  useEffect(() => { document.title = `${title} | Admin`; }, [title]);
   return (
     <header className={styles.pageHeader}>
-      <Helmet><title>{`${title} | ViteNest Admin`}</title></Helmet>
       <div>
         <h1>{title}</h1>
         {description && <p>{description}</p>}

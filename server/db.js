@@ -1,5 +1,7 @@
 import fs from 'node:fs';
 import pg from 'pg';
+import { STARTING_TYPES } from '../shared/types.js';
+import { slugify } from './validate.js';
 
 const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS categories (
@@ -7,6 +9,13 @@ const SCHEMA = [
     name TEXT NOT NULL,
     section TEXT NOT NULL,
     created_at TIMESTAMPTZ DEFAULT NOW()
+  )`,
+  // Categories from before this setting stay on the home page.
+  `ALTER TABLE categories ADD COLUMN IF NOT EXISTS is_featured BOOLEAN NOT NULL DEFAULT TRUE`,
+  `CREATE TABLE IF NOT EXISTS site_content (
+    key TEXT PRIMARY KEY,
+    content JSONB NOT NULL,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
   )`,
   `CREATE TABLE IF NOT EXISTS apps (
     id TEXT PRIMARY KEY,
@@ -42,6 +51,68 @@ const SCHEMA = [
     subject TEXT NOT NULL DEFAULT '',
     body TEXT NOT NULL DEFAULT '',
     is_read BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  )`,
+  `ALTER TABLE messages ADD COLUMN IF NOT EXISTS email_status TEXT NOT NULL DEFAULT ''`,
+  // Product types. apps.section and categories.section hold the key.
+  `CREATE TABLE IF NOT EXISTS product_types (
+    key TEXT PRIMARY KEY,
+    slug TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
+    plural TEXT NOT NULL,
+    icon TEXT NOT NULL DEFAULT 'Box',
+    tone TEXT NOT NULL DEFAULT 'gray',
+    display TEXT NOT NULL DEFAULT 'cards',
+    schema_type TEXT NOT NULL DEFAULT 'SoftwareApplication',
+    platform TEXT NOT NULL DEFAULT '',
+    button TEXT NOT NULL DEFAULT 'Open',
+    note TEXT NOT NULL DEFAULT '',
+    intro TEXT NOT NULL DEFAULT '',
+    meta_title TEXT NOT NULL DEFAULT '',
+    meta_description TEXT NOT NULL DEFAULT '',
+    share_image TEXT NOT NULL DEFAULT '',
+    position INTEGER NOT NULL DEFAULT 0
+  )`,
+  ...['features', 'faqs', 'links'].map((name) => `ALTER TABLE apps ADD COLUMN IF NOT EXISTS ${name} JSONB NOT NULL DEFAULT '[]'`),
+  ...['content', 'version', 'requirements'].map((name) => `ALTER TABLE apps ADD COLUMN IF NOT EXISTS ${name} TEXT NOT NULL DEFAULT ''`),
+  ...['slug', 'description'].map((name) => `ALTER TABLE categories ADD COLUMN IF NOT EXISTS ${name} TEXT NOT NULL DEFAULT ''`),
+  ...['apps', 'categories'].flatMap((table) => [
+    ...['meta_title', 'meta_description', 'share_image'].map((name) => `ALTER TABLE ${table} ADD COLUMN IF NOT EXISTS ${name} TEXT NOT NULL DEFAULT ''`),
+    `ALTER TABLE ${table} ADD COLUMN IF NOT EXISTS is_noindex BOOLEAN NOT NULL DEFAULT FALSE`,
+    `ALTER TABLE ${table} ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()`,
+  ]),
+  `CREATE TABLE IF NOT EXISTS posts (
+    id TEXT PRIMARY KEY,
+    slug TEXT NOT NULL UNIQUE,
+    title TEXT NOT NULL,
+    summary TEXT NOT NULL DEFAULT '',
+    content TEXT NOT NULL DEFAULT '',
+    cover_image TEXT NOT NULL DEFAULT '',
+    cover_alt TEXT NOT NULL DEFAULT '',
+    author TEXT NOT NULL DEFAULT '',
+    topic TEXT NOT NULL DEFAULT '',
+    product_ids JSONB NOT NULL DEFAULT '[]',
+    faqs JSONB NOT NULL DEFAULT '[]',
+    meta_title TEXT NOT NULL DEFAULT '',
+    meta_description TEXT NOT NULL DEFAULT '',
+    share_image TEXT NOT NULL DEFAULT '',
+    is_noindex BOOLEAN NOT NULL DEFAULT FALSE,
+    is_published BOOLEAN NOT NULL DEFAULT FALSE,
+    published_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  )`,
+  `CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value JSONB NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS smtp_accounts (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    host TEXT NOT NULL,
+    port INTEGER NOT NULL,
+    security TEXT NOT NULL CHECK (security IN ('tls', 'starttls', 'none')),
+    username TEXT NOT NULL DEFAULT '',
+    password TEXT NOT NULL DEFAULT '',
+    from_name TEXT NOT NULL DEFAULT '',
+    from_email TEXT NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
   )`,
   // Ad manager: a site has slots (where + what size); ads are assigned to slots.
@@ -103,6 +174,34 @@ const SCHEMA = [
 
 export async function migrate(db) {
   for (const statement of SCHEMA) await db.query(statement);
+
+  // The starting types are only added once, so deleted ones do not come back.
+  const { rows: existing } = await db.query('SELECT 1 FROM product_types LIMIT 1');
+  if (!existing.length) {
+    for (const [position, type] of STARTING_TYPES.entries()) {
+      await db.query(
+        `INSERT INTO product_types (key, slug, name, plural, icon, tone, display, schema_type, platform, button, note, intro, position)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) ON CONFLICT DO NOTHING`,
+        [type.key, type.slug, type.name, type.plural, type.icon, type.tone, type.display, type.schemaType, type.platform, type.button, type.note, type.intro, position],
+      );
+    }
+  }
+
+  // Categories from before they had their own page need an address.
+  const { rows: unnamed } = await db.query("SELECT id, name FROM categories WHERE slug = '' ORDER BY created_at");
+  for (const { id, name } of unnamed) {
+    await db.query('UPDATE categories SET slug = $2 WHERE id = $1', [id, await freeSlug(db, 'categories', slugify(name) || 'category', id)]);
+  }
+}
+
+/** The wanted address ending, with a number behind it when another row already has it. */
+export async function freeSlug(db, table, wanted, ownId) {
+  const [column, id] = { apps: ['app_slug', 'id'], categories: ['slug', 'id'], posts: ['slug', 'id'], product_types: ['slug', 'key'] }[table];
+  for (let n = 1; ; n++) {
+    const candidate = n === 1 ? wanted : `${wanted}-${n}`;
+    const { rows } = await db.query(`SELECT 1 FROM ${table} WHERE ${column} = $1 AND ${id} <> $2`, [candidate, ownId]);
+    if (!rows.length) return candidate;
+  }
 }
 
 function postgres(config) {

@@ -40,6 +40,7 @@ export function loadConfig(env = process.env) {
     adminPassword,
     generatedPassword,
     databaseUrl: env.DATABASE_URL || '',
+    captchaUrl: 'https://www.google.com/recaptcha/api/siteverify',
     siteUrl: (env.SITE_URL || 'https://vitenest.com').replace(/\/$/, ''),
     r2: {
       accountId: env.R2_ACCOUNT_ID || '',

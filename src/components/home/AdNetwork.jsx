@@ -1,5 +1,7 @@
-import { Link } from 'react-router-dom';
+import { useContent } from '../../context/useContent';
 import { HEXAGON } from '../hexagon';
+import Rich from '../Rich';
+import SmartLink from '../SmartLink';
 import styles from './AdNetwork.module.css';
 
 const BEAMS = [
@@ -24,16 +26,17 @@ function Slot({ beam, x, y, width, height, label }) {
 
 /** Shows how the sites stay free: one nest lighting up the ad spaces on every screen. */
 export default function AdNetwork() {
+  const t = useContent('homeAds');
+  const words = useContent('words');
   return (
     <section className={styles.network}>
       <div className={`container ${styles.layout}`}>
         <div>
-          <h2 className="section-title">Ads pay, so you don’t</h2>
-          <p>Our websites and apps set aside a few spaces for ads. Those ads cover the cost of building and running every tool in the nest.</p>
-          <p>Have something to promote? One request can reach one site, one app or several.</p>
-          <Link to="/advertise">See how advertising works</Link>
+          <h2 className="section-title">{t.title}</h2>
+          <Rich text={t.text} />
+          {t.linkLabel && t.link && <SmartLink to={t.link}>{t.linkLabel}</SmartLink>}
         </div>
-        <svg viewBox="0 0 600 540" role="img" aria-label="Ads travel from ViteNest to spaces on a website, a tablet and a phone">
+        <svg viewBox="0 0 600 540" role="img" aria-label="Ads travel from us to spaces on a website, a tablet and a phone">
           {BEAMS.map(({ d, color }, index) => (
             <g key={d} style={{ '--beam': color, '--delay': `${index * 0.9}s` }}>
               <path d={d} className={styles.wire} />
@@ -51,7 +54,7 @@ export default function AdNetwork() {
           {[30, 44, 58].map((x) => <circle key={x} cx={x} cy={234} r={4} className={styles.line} />)}
           <Slot beam={0} x={28} y={252} width={236} height={40} label="728×90" />
           <Lines x={28} y={312} widths={[160, 140, 150, 120]} />
-          <text x={12} y={438} className={styles.caption}>Website</text>
+          <text x={12} y={438} className={styles.caption}>{words.website}</text>
 
           <rect x={206} y={300} width={188} height={226} rx={16} className={styles.screen} />
           <Slot beam={1} x={222} y={318} width={156} height={122} label="300×250" />
@@ -60,7 +63,7 @@ export default function AdNetwork() {
           <rect x={428} y={206} width={124} height={236} rx={20} className={styles.screen} />
           <Lines x={444} y={234} widths={[92, 70, 86, 60, 90, 74, 48]} />
           <Slot beam={2} x={438} y={384} width={104} height={42} label="320×50" />
-          <text x={490} y={468} textAnchor="middle" className={`${styles.caption} ${styles.green}`}>Android app</text>
+          <text x={490} y={468} textAnchor="middle" className={`${styles.caption} ${styles.green}`}>{words.android}</text>
         </svg>
       </div>
     </section>

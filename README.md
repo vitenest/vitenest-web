@@ -29,9 +29,18 @@ Set these on your host. `.env.example` lists all settings.
 
 - `NODE_ENV=production`
 - `DATABASE_URL`: PostgreSQL address. New tables are created at startup; existing ones are kept.
-- `JWT_SECRET`: long random text
+- `JWT_SECRET`: long random text. It also protects the saved email and reCAPTCHA passwords, so after changing it you
+  have to enter those again in the settings.
+- `SITE_URL`: your address, used in the sitemap and in links for search engines
 - `ADMIN_USERNAME` and `ADMIN_PASSWORD`: without a password, the built-in admin login is off
 - `R2_*`: Cloudflare R2, for uploads
+
+## Search engines
+
+The server writes the title, description, structured data and text of every page into the HTML (`server/page.js`), and
+`shared/seo.js` decides what they say. It also serves `/sitemap.xml`, `/robots.txt`, `/blog/rss.xml` and `/llms.txt`.
+Admins can change the search texts of every page, product type, category, product and post. Ratings are left out of the
+structured data on purpose: Google only allows them for real reviews.
 
 ## Ad manager
 
@@ -56,4 +65,6 @@ Good to know:
 | `server/embed-loader.js` | The script that connected websites load |
 | `src/pages/` | Public pages |
 | `src/pages/admin/` | Admin panel; the ad manager is in `monetization/` |
-| `src/data/legal.js` | Privacy, terms and disclaimer text |
+| `shared/types.js` | The product types a new site starts with; more are added in the admin panel |
+| `shared/legal.js` | Makes each product's privacy policy and terms from the website's own |
+| `shared/content.js` | Every editable text and its original wording; the admin panel's Page content editor is built from it |

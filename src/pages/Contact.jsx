@@ -1,39 +1,33 @@
-import { Link } from 'react-router-dom';
+import { textMeta } from '../../shared/seo';
 import MessageForm from '../components/MessageForm';
 import Page from '../components/Page';
+import Rich from '../components/Rich';
+import { useContent, useSite } from '../context/useContent';
 
 export default function Contact() {
+  const t = useContent('contact');
   return (
-    <Page title="Contact us" intro="Questions, problems or advertising: write to us here or at hello@vitenest.com.">
+    <Page meta={textMeta(useSite(), 'contact', '/contact')} title={t.title} intro={t.intro}>
       <div className="split">
         <div>
-          <h2>There may be a faster way</h2>
-          <ul>
-            <li>Something is broken? <Link to="/support">See quick fixes</Link></li>
-            <li>Want a new tool? <Link to="/request">Request it</Link></li>
-            <li>Have a product to promote? <Link to="/advertise">See ad options</Link></li>
-          </ul>
+          <h2>{t.sideTitle}</h2>
+          <Rich text={t.sideText} />
         </div>
         <div className="panel">
-        <MessageForm
-          kind="contact"
-          submitLabel="Send message"
-          successTitle="Message sent"
-          successText="Thank you. We will reply to the email address you gave."
-        >
-          <label className="field">
-            <span>Name</span>
-            <input name="name" required maxLength={120} autoComplete="name" />
-          </label>
-          <label className="field">
-            <span>Email</span>
-            <input type="email" name="email" required autoComplete="email" />
-          </label>
-          <label className="field">
-            <span>Message</span>
-            <textarea name="body" rows={6} required maxLength={5000} />
-          </label>
-        </MessageForm>
+          <MessageForm kind="contact" submitLabel={t.button} successTitle={t.doneTitle} successText={t.doneText}>
+            <label className="field">
+              <span>{t.nameLabel}</span>
+              <input name="name" required maxLength={120} autoComplete="name" />
+            </label>
+            <label className="field">
+              <span>{t.emailLabel}</span>
+              <input type="email" name="email" required autoComplete="email" />
+            </label>
+            <label className="field">
+              <span>{t.messageLabel}</span>
+              <textarea name="body" rows={6} required maxLength={5000} />
+            </label>
+          </MessageForm>
         </div>
       </div>
     </Page>

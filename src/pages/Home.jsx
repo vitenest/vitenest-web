@@ -1,41 +1,132 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Helmet } from 'react-helmet-async';
+import { Fragment, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { Plus, Search } from 'lucide-react';
+import { homeMeta } from '../../shared/seo';
+import { byImportance, inSentence, isComingSoon } from '../../shared/types';
 import AdNetwork from '../components/home/AdNetwork';
-import AndroidApps from '../components/home/AndroidApps';
+import BrowserWindow from '../components/home/BrowserWindow';
+import Cards from '../components/home/Cards';
 import CategoryExplorer from '../components/home/CategoryExplorer';
 import Ideas from '../components/home/Ideas';
+import PhoneScreen from '../components/home/PhoneScreen';
 import Steps from '../components/home/Steps';
-import Websites from '../components/home/Websites';
 import MessageForm from '../components/MessageForm';
 import Nest from '../components/Nest';
+import PostGrid from '../components/PostGrid';
+import Rich from '../components/Rich';
+import SmartLink from '../components/SmartLink';
+import { useContent, useSite } from '../context/useContent';
+import { useSeo } from '../context/useSeo';
 import { useApi } from '../lib/api';
-import { isComingSoon, isWebsite } from '../lib/kind';
 import styles from './Home.module.css';
 
-const LEGEND = [
-  ['website', 'Website', '#websites'],
-  ['android', 'Android app', '#android-apps'],
-  ['idea', 'Your idea', '#ideas'],
-];
+function Questions() {
+  const t = useContent('homeQuestions');
+  return (
+    <section className={`container ${styles.section} ${styles.columns}`}>
+      <div>
+        <h2 className="section-title">{t.title}</h2>
+        {t.questions.map(({ question, answer }, index) => (
+          <details key={index} className={styles.faq}>
+            <summary>{question} <Plus size={18} /></summary>
+            <Rich text={answer} />
+          </details>
+        ))}
+      </div>
+      <div className={styles.newsletter}>
+        <h2>{t.mailTitle}</h2>
+        <p>{t.mailText}</p>
+        <MessageForm
+          kind="newsletter"
+          submitLabel={t.mailButton}
+          successTitle={t.mailDoneTitle}
+          successText={t.mailDoneText}
+        >
+          <label className="field">
+            <span>Email</span>
+            <input type="email" name="email" required autoComplete="email" placeholder="you@example.com" />
+          </label>
+        </MessageForm>
+      </div>
+    </section>
+  );
+}
 
-const FAQS = [
-  ['Is everything really free?', 'Yes. Ads on our websites and apps pay for them, so there is nothing to buy.'],
-  ['Do I need an account?', 'No. ViteNest has no visitor accounts. Open a tool and use it.'],
-  ['Can you build a tool I need?', 'Maybe! Send it through the request form. We read every request and pick what to build from them.'],
-  ['Where do I get the Android apps?', 'Each app has its own page here with a button that takes you to the download.'],
-];
+/** One product type: on a browser window, a phone screen or cards. */
+function TypeSection({ type, apps, text }) {
+  const View = { browser: BrowserWindow, phone: PhoneScreen, cards: Cards }[type.display];
+  const t = text ?? {
+    title: type.plural,
+    soonTitle: `${type.plural} on the way`,
+    text: type.intro,
+    soonText: type.intro,
+    all: `See all ${inSentence(type.plural)}`,
+  };
+  return <View type={type} apps={apps} t={t} />;
+}
+
+// These product types have their own texts under Page content. Others use the texts of the type.
+const OWN_TEXT = { Website: 'homeWebsites', 'Android App': 'homeAndroid' };
+
+function KnownType({ typeKey, apps }) {
+  const text = useContent(OWN_TEXT[typeKey]);
+  const type = useSite().types.find((item) => item.key === typeKey);
+  return apps && type && <TypeSection type={type} apps={apps.filter((app) => app.section === typeKey)} text={text} />;
+}
+
+function OtherTypes({ apps }) {
+  return useSite().types.filter((type) => !OWN_TEXT[type.key]).map((type) => {
+    const group = apps?.filter((app) => app.section === type.key) ?? [];
+    return group.length > 0 && <TypeSection key={type.key} type={type} apps={group} />;
+  });
+}
+
+function LatestPosts() {
+  const t = useContent('homeBlog');
+  const { data: posts } = useApi('/api/posts');
+  return posts?.length > 0 && (
+    <section className={`container ${styles.section}`}>
+      <header className={styles.heading}>
+        <h2 className="section-title">{t.title}</h2>
+        <Link to="/blog">{t.all}</Link>
+      </header>
+      <PostGrid posts={posts.slice(0, 3)} />
+    </section>
+  );
+}
+
+// By the names in the "layout" group of shared/content.js.
+const SECTIONS = {
+  categories: ({ apps, categories }) => apps && <CategoryExplorer apps={apps} categories={categories ?? []} />,
+  websites: ({ apps }) => <KnownType typeKey="Website" apps={apps} />,
+  android: ({ apps }) => <KnownType typeKey="Android App" apps={apps} />,
+  more: ({ apps }) => <OtherTypes apps={apps} />,
+  ads: () => <AdNetwork />,
+  steps: () => <Steps />,
+  ideas: () => <Ideas />,
+  blog: () => <LatestPosts />,
+  questions: () => <Questions />,
+};
 
 export default function Home() {
+  const site = useSite();
   const navigate = useNavigate();
-  const { data: apps, error } = useApi('/api/apps');
+  const t = useContent('hero');
+  const words = useContent('words');
+  const { sections } = useContent('layout');
+  const { data, error } = useApi('/api/apps');
   const { data: categories } = useApi('/api/categories');
-
   const [highlight, setHighlight] = useState();
 
-  // Finished tools come first in every section, then featured ones.
-  const ordered = [...(apps ?? [])].sort((a, b) => isComingSoon(a) - isComingSoon(b) || b.isFeatured - a.isFeatured);
+  const apps = data && [...data].sort(byImportance);
+  useSeo(homeMeta(site, apps?.filter((app) => !app.isNoindex)));
+
+  const ideasShown = sections.some((section) => section.id === 'ideas' && section.show);
+  const legend = [
+    ...site.types.filter((type) => apps?.some((app) => app.section === type.key))
+      .map((type) => ({ kind: type.key, label: type.plural, target: `/tools/${type.slug}`, tone: type.tone })),
+    { kind: 'idea', label: words.idea, target: ideasShown ? '#ideas' : '/request' },
+  ];
 
   function handleSearch(event) {
     event.preventDefault();
@@ -45,39 +136,33 @@ export default function Home() {
 
   return (
     <main>
-      <Helmet>
-        <title>ViteNest | Free websites, tools and Android apps</title>
-        <meta name="description" content="Free websites, online tools and Android apps from ViteNest. No account needed." />
-      </Helmet>
-
       <section className={`container ${styles.hero}`}>
         <div className={styles.heroText}>
-          <h1><span><span>Free tools,</span></span> <span><span>all in one nest.</span></span></h1>
+          <h1><span><span>{t.line1}</span></span> <span><span>{t.line2}</span></span></h1>
           <p>
-            We make websites, online tools and Android apps that anyone can use.{' '}
-            {ordered.every(isComingSoon) ? 'See what is coming and tell us what you need.' : 'Open one and start.'}
+            {t.text} {apps && (apps.every(isComingSoon) ? t.soon : t.ready)}
           </p>
           <form role="search" className={styles.search} onSubmit={handleSearch}>
             <Search size={18} aria-hidden="true" />
-            <input name="q" type="search" aria-label="Search tools and apps" placeholder="What do you need to do?" />
-            <button className="btn-primary">Search</button>
+            <input name="q" type="search" aria-label="Search tools and apps" placeholder={t.placeholder} />
+            <button className="btn-primary">{t.button}</button>
           </form>
         </div>
         <div>
-          <div className={styles.nest}>{(apps || error) && <Nest apps={ordered} highlight={highlight} />}</div>
+          <div className={styles.nest}>{(apps || error) && <Nest apps={apps ?? []} highlight={highlight} />}</div>
           <nav className={styles.legend} aria-label="What the colors mean">
-            {LEGEND.map(([kind, label, target]) => (
-              <a
+            {legend.map(({ kind, label, target, tone }) => (
+              <SmartLink
                 key={kind}
-                href={target}
-                data-kind={kind}
+                to={target}
+                className={tone && `tone-${tone}`}
                 onPointerEnter={() => setHighlight(kind)}
                 onPointerLeave={() => setHighlight()}
                 onFocus={() => setHighlight(kind)}
                 onBlur={() => setHighlight()}
               >
                 {label}
-              </a>
+              </SmartLink>
             ))}
           </nav>
         </div>
@@ -85,43 +170,9 @@ export default function Home() {
 
       {error && <p role="alert" className="container error-message" style={{ marginTop: 32 }}>{error}</p>}
 
-      {apps && (
-        <>
-          <CategoryExplorer apps={ordered} categories={categories ?? []} />
-          <Websites apps={ordered.filter(isWebsite)} />
-          <AndroidApps apps={ordered.filter((app) => !isWebsite(app))} />
-        </>
-      )}
-      <AdNetwork />
-      <Steps />
-      <Ideas />
-
-      <section className={`container ${styles.section} ${styles.columns}`}>
-        <div>
-          <h2 className="section-title">Questions</h2>
-          {FAQS.map(([question, answer]) => (
-            <details key={question} className={styles.faq}>
-              <summary>{question} <Plus size={18} /></summary>
-              <p>{answer}</p>
-            </details>
-          ))}
-        </div>
-        <div className={styles.newsletter}>
-          <h2>New tools by email</h2>
-          <p>Leave your email and we will write when something new is out.</p>
-          <MessageForm
-            kind="newsletter"
-            submitLabel="Keep me posted"
-            successTitle="You are on the list"
-            successText="We will email you when a new tool is ready."
-          >
-            <label className="field">
-              <span>Email</span>
-              <input type="email" name="email" required autoComplete="email" placeholder="you@example.com" />
-            </label>
-          </MessageForm>
-        </div>
-      </section>
+      {sections.map(({ id, show }) => show && (
+        <Fragment key={id}>{SECTIONS[id]?.({ apps, categories })}</Fragment>
+      ))}
     </main>
   );
 }

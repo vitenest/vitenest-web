@@ -1,42 +1,38 @@
 import { useState } from 'react';
-import { Link, NavLink } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { Menu, Moon, Sun, X } from 'lucide-react';
+import { useContent } from '../context/useContent';
 import Logo from './Logo';
+import SmartLink from './SmartLink';
 import styles from './Navbar.module.css';
 import { useTheme } from '../context/useTheme';
-
-const LINKS = [
-  { name: 'All tools', path: '/tools' },
-  { name: 'Categories', path: '/categories' },
-  { name: 'About', path: '/about' },
-  { name: 'Contact', path: '/contact' },
-];
 
 export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
   const { theme, toggleTheme } = useTheme();
+  const { header, buttonLabel, buttonLink } = useContent('menus');
   const close = () => setIsOpen(false);
 
   return (
     <header className={styles.header}>
       <div className={`container ${styles.bar}`}>
         <Link to="/" className={styles.logo} onClick={close}>
-          <Logo size={26} />
-          <span>ViteNest</span>
+          <Logo />
         </Link>
 
         <nav id="main-nav" className={`${styles.nav} ${isOpen ? styles.open : ''}`} aria-label="Main">
-          {LINKS.map((link) => (
-            <NavLink
-              key={link.path}
-              to={link.path}
+          {header.map((item, index) => (
+            <SmartLink
+              key={index}
+              isNav
+              to={item.link}
               onClick={close}
               className={({ isActive }) => `${styles.link} ${isActive ? styles.active : ''}`}
             >
-              {link.name}
-            </NavLink>
+              {item.label}
+            </SmartLink>
           ))}
-          <Link to="/request" className={`btn-primary ${styles.menuRequest}`} onClick={close}>Request a tool</Link>
+          <SmartLink to={buttonLink} className={`btn-primary ${styles.menuRequest}`} onClick={close}>{buttonLabel}</SmartLink>
         </nav>
 
         <div className={styles.actions}>
@@ -47,7 +43,7 @@ export default function Navbar() {
           >
             {theme === 'dark' ? <Sun size={20} /> : <Moon size={20} />}
           </button>
-          <Link to="/request" className="btn-primary" onClick={close}>Request a tool</Link>
+          <SmartLink to={buttonLink} className="btn-primary" onClick={close}>{buttonLabel}</SmartLink>
           <button
             className={`${styles.iconButton} ${styles.menuButton}`}
             onClick={() => setIsOpen(!isOpen)}

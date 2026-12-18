@@ -22,7 +22,7 @@
   transition: transform 0.25s ease-out;
 }
 
-.app > path, .open > path, .empty > path {
+.tile > path, .empty > path {
   stroke-width: 12;
   stroke-linejoin: round;
   transition: fill 0.25s ease-out, stroke 0.25s ease-out;
@@ -65,59 +65,41 @@
   70%, 100% { stroke-dashoffset: -1.01; }
 }
 
-.app {
-  color: var(--nest);
+.tile {
+  color: var(--tile-icon);
+  outline: none;
+  transition: opacity 0.25s;
 }
 
-.app > path {
+.tile > path {
+  fill: var(--tile);
+  stroke: var(--tile);
+}
+
+.tile > g, .image {
+  transition: scale 0.35s cubic-bezier(0.2, 1.5, 0.4, 1);
+}
+
+.tile:hover > path, .tile:focus-visible > path {
   fill: #fff;
   stroke: #fff;
 }
 
-.android {
-  color: #188038;
+.tile:hover > g, .tile:focus-visible > g {
+  scale: 1.14;
 }
 
-.app, .open {
-  transition: opacity 0.25s;
-}
-
-.nest[data-highlight='website'] [data-kind]:not([data-kind='website']),
-.nest[data-highlight='android'] [data-kind]:not([data-kind='android']),
-.nest[data-highlight='idea'] [data-kind]:not([data-kind='idea']) {
+.faded {
   opacity: 0.3;
+}
+
+.idea {
+  --tile: var(--yolk);
+  --tile-icon: var(--ink);
 }
 
 .image {
   clip-path: inset(0 round 14px);
-}
-
-.open {
-  color: var(--ink);
-}
-
-.open > path {
-  fill: var(--yolk);
-  stroke: var(--yolk);
-}
-
-.app, .open {
-  outline: none;
-}
-
-.app:hover > path, .app:focus-visible > path {
-  fill: #d6e6ff;
-  stroke: #d6e6ff;
-}
-
-.android:hover > path, .android:focus-visible > path {
-  fill: #cdeed7;
-  stroke: #cdeed7;
-}
-
-.open:hover > path, .open:focus-visible > path {
-  fill: #fff;
-  stroke: #fff;
 }
 
 .label {

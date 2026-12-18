@@ -1,19 +1,25 @@
 import { Link } from 'react-router-dom';
+import { isComingSoon } from '../../shared/types';
+import { useContent, useTypeOf } from '../context/useContent';
 import HexIcon from './HexIcon';
-import { isComingSoon, isWebsite, kindClass } from '../lib/kind';
 import styles from './AppGrid.module.css';
 
 export default function AppGrid({ apps }) {
+  const words = useContent('words');
+  const typeOf = useTypeOf();
   return (
     <div className={styles.grid}>
-      {apps.map((app) => (
-        <Link key={app.id} to={`/app/${app.appSlug}`} className={`${styles.card} ${kindClass(app)}`}>
-          <HexIcon icon={app.icon} />
-          <h3>{app.name}</h3>
-          {app.description && <p>{app.description}</p>}
-          <span className={styles.kind}>{isWebsite(app) ? 'Website' : 'Android app'}{isComingSoon(app) && ', coming soon'}</span>
-        </Link>
-      ))}
+      {apps.map((app) => {
+        const type = typeOf(app);
+        return (
+          <Link key={app.id} to={`/app/${app.appSlug}`} className={`${styles.card} tone-${type.tone}`}>
+            <HexIcon icon={app.icon} />
+            <h3>{app.name}</h3>
+            {app.description && <p>{app.description}</p>}
+            <span className={styles.kind}>{type.name}{isComingSoon(app) && `, ${words.comingSoon.toLowerCase()}`}</span>
+          </Link>
+        );
+      })}
     </div>
   );
 }

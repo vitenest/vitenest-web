@@ -1,18 +1,29 @@
 import { useState } from 'react';
-import { Plus, Trash2 } from 'lucide-react';
+import { categoryMeta } from '../../../shared/seo';
+import { useSite, useTypeOf } from '../../context/useContent';
+import { Pencil, Plus, Star, Trash2 } from 'lucide-react';
 import { api, useApi } from '../../lib/api';
-import { Badge, Field, FormModal, Loaded, PageHeader } from './ui';
+import SeoFields from './SeoFields';
+import { Badge, Checkbox, Field, FormModal, Loaded, PageHeader } from './ui';
 import styles from './Admin.module.css';
 
-function CategoryForm({ onClose, onSaved }) {
-  const [category, setCategory] = useState({ name: '', section: 'Website' });
+/** Adds a category, or edits `original` when it is given. */
+function CategoryForm({ original, onClose, onSaved }) {
+  const site = useSite();
+  const [category, setCategory] = useState(original ?? {
+    name: '', slug: '', section: site.types[0]?.key, description: '', isFeatured: true, metaTitle: '', metaDescription: '', shareImage: '', isNoindex: false,
+  });
   return (
     <FormModal
-      title="Add category"
-      saveLabel="Add category"
+      wide
+      title={original ? `Edit ${original.name}` : 'Add category'}
+      saveLabel={original ? 'Save' : 'Add category'}
       onClose={onClose}
       onSave={async () => {
-        await api('/api/admin/categories', { method: 'POST', body: category });
+        await api(original ? `/api/admin/categories/${original.id}` : '/api/admin/categories', {
+          method: original ? 'PUT' : 'POST',
+          body: category,
+        });
         onSaved();
       }}
     >
@@ -25,19 +36,29 @@ function CategoryForm({ onClose, onSaved }) {
           placeholder="Image editors"
         />
       </Field>
-      <Field label="Used for">
-        <select value={category.section} onChange={(e) => setCategory({ ...category, section: e.target.value })}>
-          <option value="Website">Websites</option>
-          <option value="Android App">Android apps</option>
+      <Field label="Used for" hint={original && 'This cannot change, because the listings inside belong to it.'}>
+        <select disabled={Boolean(original)} value={category.section} onChange={(e) => setCategory({ ...category, section: e.target.value })}>
+          {site.types.map((type) => <option key={type.key} value={type.key}>{type.plural}</option>)}
         </select>
       </Field>
+      <Field label="Description" hint="Shown at the top of the category’s page. A few sentences about what these tools do help it rank.">
+        <textarea rows={4} value={category.description} maxLength={5000} onChange={(e) => setCategory({ ...category, description: e.target.value })} />
+      </Field>
+      <Checkbox
+        label="Feature on the home page"
+        hint="Shows this category and its tools in the categories section."
+        checked={category.isFeatured}
+        onChange={(isFeatured) => setCategory({ ...category, isFeatured })}
+      />
+      <SeoFields value={category} prefix="/category/" slugKey="slug" automatic={categoryMeta(site, { ...category, metaTitle: '', metaDescription: '' }, [])} onChange={(changes) => setCategory({ ...category, ...changes })} />
     </FormModal>
   );
 }
 
 export default function AdminCategories() {
+  const typeOf = useTypeOf();
   const request = useApi('/api/categories');
-  const [isAdding, setIsAdding] = useState(false);
+  const [editing, setEditing] = useState(null); // null, 'new' or a category
 
   async function handleDelete(category) {
     if (!window.confirm(`Delete "${category.name}"? Listings in it stay, but lose their category.`)) return;
@@ -51,8 +72,8 @@ export default function AdminCategories() {
 
   return (
     <>
-      <PageHeader title="Categories" description="Groups for your websites and Android apps.">
-        <button className="btn-primary" onClick={() => setIsAdding(true)}><Plus size={18} /> Add category</button>
+      <PageHeader title="Categories" description="Groups for your products. Featured ones, marked with a star, show on the home page.">
+        <button className="btn-primary" onClick={() => setEditing('new')}><Plus size={18} /> Add category</button>
       </PageHeader>
       <Loaded request={request}>
         {request.data?.length === 0 ? (
@@ -64,9 +85,15 @@ export default function AdminCategories() {
               <tbody>
                 {request.data?.map((category) => (
                   <tr key={category.id}>
-                    <td>{category.name}</td>
-                    <td><Badge>{category.section === 'Website' ? 'Websites' : 'Android apps'}</Badge></td>
+                    <td>
+                      {category.name}{' '}
+                      {category.isFeatured && <Star size={15} color="var(--star)" fill="var(--star)" aria-label="Featured" />}
+                    </td>
+                    <td><Badge>{typeOf(category).plural}</Badge></td>
                     <td className={styles.rowActions}>
+                      <button className={styles.iconButton} onClick={() => setEditing(category)} aria-label={`Edit ${category.name}`}>
+                        <Pencil size={18} />
+                      </button>
                       <button
                         className={`${styles.iconButton} ${styles.dangerButton}`}
                         onClick={() => handleDelete(category)}
@@ -82,7 +109,13 @@ export default function AdminCategories() {
           </div>
         )}
       </Loaded>
-      {isAdding && <CategoryForm onClose={() => setIsAdding(false)} onSaved={request.reload} />}
+      {editing && (
+        <CategoryForm
+          original={editing === 'new' ? null : editing}
+          onClose={() => setEditing(null)}
+          onSaved={request.reload}
+        />
+      )}
     </>
   );
 }

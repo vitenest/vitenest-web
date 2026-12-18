@@ -3,12 +3,17 @@ import express from 'express';
 import helmet from 'helmet';
 import { rateLimit } from 'express-rate-limit';
 import { createAuth, publicUser } from './auth.js';
+import { createPages, loadSite } from './page.js';
 import { createStorage, receiveImage } from './storage.js';
 import { adminCatalog, publicCatalog } from './routes/catalog.js';
+import { adminContent, publicContent } from './routes/content.js';
+import { adminBlog, publicBlog } from './routes/blog.js';
 import { adminMessages, publicMessages } from './routes/messages.js';
 import { adminPlacements } from './routes/placements.js';
+import { adminSettings } from './routes/settings.js';
 import { adminUsers } from './routes/users.js';
 import { embedRoutes } from './routes/embed.js';
+import { createVault } from './settings.js';
 
 const DIST = path.join(import.meta.dirname, '..', 'dist');
 
@@ -16,6 +21,7 @@ export function createApp({ db, config }) {
   const app = express();
   const auth = createAuth(db, config);
   const storage = createStorage(config);
+  const vault = createVault(config);
 
   app.disable('x-powered-by');
   app.set('trust proxy', config.trustProxy);
@@ -63,7 +69,10 @@ export function createApp({ db, config }) {
     const { rows } = await db.query(`SELECT
       (SELECT COUNT(*) FROM apps)::int AS apps,
       (SELECT COUNT(*) FROM categories)::int AS categories,
-      (SELECT COUNT(*) FROM messages WHERE NOT is_read)::int AS "unreadMessages",
+      (SELECT COUNT(*) FROM posts WHERE is_published)::int AS posts,
+      (SELECT COUNT(*) FROM messages WHERE NOT is_read AND kind = 'contact')::int AS "unreadContact",
+      (SELECT COUNT(*) FROM messages WHERE NOT is_read AND kind = 'request')::int AS "unreadRequest",
+      (SELECT COUNT(*) FROM messages WHERE NOT is_read AND kind = 'newsletter')::int AS "unreadNewsletter",
       (SELECT COUNT(*) FROM ad_sites WHERE is_active)::int AS "adSites",
       (SELECT COUNT(*) FROM ad_creatives WHERE is_active)::int AS "activeAds",
       (SELECT COALESCE(SUM(views), 0) FROM ad_stats WHERE day > CURRENT_DATE - 30)::int AS "adViews",
@@ -75,35 +84,38 @@ export function createApp({ db, config }) {
   });
   admin.get('/media', async (req, res) => res.json(await storage.list('icons')));
   admin.use(adminCatalog(db));
+  admin.use('/content', adminContent(db));
+  admin.use('/posts', adminBlog(db));
   admin.use(adminMessages(db));
   // Ad code runs on every connected website, so editors cannot touch it.
   admin.use('/placements', auth.requireAdmin, adminPlacements(db, storage));
+  admin.use('/settings', auth.requireAdmin, adminSettings(db, vault));
   admin.use('/users', auth.requireAdmin, adminUsers(db));
   app.use('/api/admin', admin);
 
   // ── Public API ─────────────────────────────────────────────────────────────
   app.use('/api', publicCatalog(db));
-  app.use('/api', publicMessages(db));
+  app.use('/api', publicContent(db));
+  // Only the development server needs this. Finished pages carry it inside them.
+  app.get('/api/site', async (req, res) => res.json((await loadSite(db, config)).site));
+  app.use('/api', publicBlog(db));
+  app.use('/api', publicMessages(db, vault, config));
   app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
 
   // ── Website ────────────────────────────────────────────────────────────────
+  const pages = createPages({ db, config, dist: DIST });
   app.get('/robots.txt', (req, res) => {
     res.type('text').send(`User-agent: *\nDisallow: /admin\nDisallow: /embed/\nSitemap: ${config.siteUrl}/sitemap.xml\n`);
   });
-  app.get('/sitemap.xml', async (req, res) => {
-    const { rows } = await db.query('SELECT app_slug FROM apps WHERE app_slug IS NOT NULL ORDER BY created_at DESC');
-    const pages = ['/', '/tools', '/categories', '/request', '/about', '/contact', '/support', '/advertise', '/privacy', '/terms', '/disclaimer'];
-    const urls = [...pages, ...rows.map((row) => `/app/${encodeURIComponent(row.app_slug)}`)];
-    res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${urls.map((url) => `<url><loc>${config.siteUrl}${url}</loc></url>`).join('\n')}
-</urlset>`);
-  });
+  app.get('/sitemap.xml', pages.sitemap);
+  app.get('/blog/rss.xml', pages.rss);
+  app.get('/llms.txt', pages.llms);
   app.use('/assets', express.static(path.join(DIST, 'assets'), { immutable: true, maxAge: '1y', fallthrough: false }));
-  app.use(express.static(DIST, { index: false }));
-  app.get('/{*path}', (req, res) => {
-    res.set('Cache-Control', 'no-cache').sendFile(path.join(DIST, 'index.html'), { cacheControl: false });
-  });
+  // The bare template must not be reachable next to the finished home page.
+  app.get('/index.html', (req, res) => res.redirect(301, '/'));
+  app.use(express.static(DIST, { index: false, redirect: false }));
+  app.get(['/admin', '/admin/{*path}'], pages.admin);
+  app.get('/{*path}', pages.public);
 
   // ── Errors ─────────────────────────────────────────────────────────────────
   app.use((err, req, res, next) => {
