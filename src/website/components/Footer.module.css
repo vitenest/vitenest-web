@@ -20,7 +20,9 @@
 
 .lead small {
   display: block;
-  margin-top: 4px;
+  max-width: 40ch;
+  margin-top: 12px;
+  line-height: 1.65;
   font-size: 0.9375rem;
   font-weight: 400;
   color: var(--night-text);

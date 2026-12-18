@@ -33,7 +33,7 @@ export const CONTENT = [
     fields: [
       line('nameStart', 'Name, first part', 'Vite', { max: 30 }),
       line('nameEnd', 'Name, second part', 'Nest', { max: 30, optional: true }),
-      line('tagline', 'Line under the footer logo', 'Free to use. Paid for by ads.', { optional: true }),
+      long('tagline', 'Description under the footer logo', 'ViteNest makes free websites, online tools and Android apps for everyday jobs, from PDFs and photos to notes and study. No account needed. Ads pay for the work, so everything stays free to use.', { optional: true }),
       line('copyright', 'Copyright text', 'ViteNest, a sub-brand of Vite International. All rights reserved.', { hint: '© and the current year are added for you.' }),
       line('creditText', 'Credit text', 'Developed by', { optional: true }),
       line('creditName', 'Credit name', 'Viterank', { optional: true, hint: 'Leave empty to hide the credit.' }),
