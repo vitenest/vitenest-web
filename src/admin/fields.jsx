@@ -6,6 +6,7 @@ import { Checkbox, Field } from './ui';
 import styles from './Admin.module.css';
 
 export const IMAGE_TYPES = 'image/jpeg,image/png,image/gif,image/webp,image/avif';
+export const MEDIA_TYPES = `${IMAGE_TYPES},video/mp4,video/webm`;
 
 /** An image as a link, an upload or an earlier upload. */
 export function ImageField({ label, hint, value, onChange }) {

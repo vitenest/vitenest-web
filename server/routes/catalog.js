@@ -4,7 +4,7 @@ import { rateLimit } from 'express-rate-limit';
 import { DISPLAYS, SCHEMA_TYPES, TONES } from '../../shared/types.js';
 import { freeSlug } from '../db.js';
 import { addStarterTools } from '../starter.js';
-import { HttpError, bad, httpUrl, imageUrl, oneOf, slugify, text } from '../validate.js';
+import { HttpError, bad, httpUrl, imageUrl, integer, oneOf, slugify, text } from '../validate.js';
 
 const toSeo = (row) => ({
   metaTitle: row.meta_title,
@@ -57,6 +57,7 @@ const toApp = (row) => ({
   categoryId: row.category_id,
   isFeatured: row.is_featured,
   link: row.link,
+  file: row.file,
   icon: row.icon,
   appSlug: row.app_slug,
   images: row.images || [],
@@ -82,7 +83,7 @@ const toFullApp = (row) => ({
 });
 
 // Long texts are left out of the list. getApp has them.
-const LIST_COLUMNS = `id, name, description, section, category_id, is_featured, link, icon, app_slug, images,
+const LIST_COLUMNS = `id, name, description, section, category_id, is_featured, link, file, icon, app_slug, images,
   created_at, released_at, updated_at, is_noindex`;
 
 // Places by visits in the last 7 days. The numbers themselves stay private.
@@ -153,6 +154,14 @@ export const readFaqs = (value) => JSON.stringify(readList(value, 'questions').m
   answer: text(item?.answer, 'Answer', { max: 5000, required: true }),
 })));
 
+const readFile = (file) => (file ? JSON.stringify({
+  url: httpUrl(file.url, 'File', { required: true }),
+  name: text(file.name, 'File name', { required: true }),
+  size: integer(file.size, 'File size', { min: 0, max: 5e9, fallback: 0 }),
+}) : null);
+
+const isFinished = (row) => Boolean(row.link || row.file);
+
 async function readApp(db, body) {
   const name = text(body.name, 'Name', { required: true });
   const section = text(body.section, 'Type', { required: true });
@@ -165,8 +174,9 @@ async function readApp(db, body) {
     section,
     category_id: text(body.categoryId, 'Category') || null,
     is_featured: Boolean(body.isFeatured),
-    // A listing without a link is shown as coming soon.
+    // A listing without a link or a file is shown as coming soon.
     link: httpUrl(body.link, 'Link'),
+    file: readFile(body.file),
     links: JSON.stringify(readList(body.links, 'the extra links', 10).map((item) => ({
       label: text(item?.label, 'Link text', { max: 60, required: true }),
       url: httpUrl(item?.url, 'Extra link', { required: true }),
@@ -306,7 +316,7 @@ export function adminCatalog(db) {
     const app = await readApp(db, req.body);
     const id = crypto.randomUUID();
     app.app_slug = await freeSlug(db, 'apps', app.app_slug, id);
-    const { rows } = await insert(db, 'apps', { id, ...app, released_at: app.link ? new Date() : null });
+    const { rows } = await insert(db, 'apps', { id, ...app, released_at: isFinished(app) ? new Date() : null });
     res.status(201).json(toFullApp(rows[0]));
   });
 
@@ -316,7 +326,7 @@ export function adminCatalog(db) {
     if (!existing.rows[0]) throw new HttpError(404, 'App not found');
     const app = await readApp(db, { ...toFullApp(existing.rows[0]), ...req.body });
     app.app_slug = await freeSlug(db, 'apps', app.app_slug, req.params.id);
-    const released_at = existing.rows[0].released_at ?? (app.link ? new Date() : null);
+    const released_at = existing.rows[0].released_at ?? (isFinished(app) ? new Date() : null);
     const { rows } = await update(db, 'apps', 'id', req.params.id, { ...app, released_at, updated_at: new Date() });
     res.json(toFullApp(rows[0]));
   });

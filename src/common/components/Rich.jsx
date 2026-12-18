@@ -26,6 +26,7 @@ const BLOCKS = {
   quote: (block) => <blockquote><p>{lines(block.lines)}</p></blockquote>,
   code: ({ text }) => <pre><code>{text}</code></pre>,
   image: ({ src, alt }) => <img src={src} alt={alt} loading="lazy" />,
+  video: ({ src, alt }) => <video src={src} aria-label={alt} controls playsInline preload="metadata" />,
   rule: () => <hr />,
   table: ({ head, rows }) => (
     <div className={styles.table}>

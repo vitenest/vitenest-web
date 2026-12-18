@@ -1,5 +1,14 @@
 import crypto from 'node:crypto';
 
+export const BUCKETS = ['ads', 'assets', 'products', 'blog'];
+
+const withoutSlash = (url) => (url || '').replace(/\/+$/, '');
+
+const readBucket = (env, area) => ({
+  name: env[`R2_${area.toUpperCase()}_BUCKET`] || area,
+  url: withoutSlash(env[`R2_${area.toUpperCase()}_URL`]),
+});
+
 /**
  * Reads settings from the environment. Nothing here falls back to a guessable
  * secret: a missing JWT_SECRET becomes a random one, and a missing
@@ -43,11 +52,12 @@ export function loadConfig(env = process.env) {
     captchaUrl: 'https://www.google.com/recaptcha/api/siteverify',
     siteUrl: (env.SITE_URL || 'https://vitenest.com').replace(/\/$/, ''),
     r2: {
-      accountId: env.R2_ACCOUNT_ID || '',
+      endpoint: env.R2_ENDPOINT || (env.R2_ACCOUNT_ID ? `https://${env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com` : ''),
       accessKeyId: env.R2_ACCESS_KEY_ID || '',
       secretAccessKey: env.R2_SECRET_ACCESS_KEY || '',
-      bucket: env.R2_BUCKET_NAME || '',
-      publicUrl: (env.R2_PUBLIC_URL || '').replace(/\/$/, ''),
+      buckets: Object.fromEntries(BUCKETS.map((area) => [area, readBucket(env, area)])),
+      // The one bucket from before each kind of upload had its own.
+      old: { name: env.R2_BUCKET_NAME || '', url: withoutSlash(env.R2_PUBLIC_URL) },
     },
   };
 }

@@ -33,7 +33,9 @@ Set these on your host. `.env.example` lists all settings.
   have to enter those again in the settings.
 - `SITE_URL`: your address, used in the sitemap and in links for search engines
 - `ADMIN_USERNAME` and `ADMIN_PASSWORD`: without a password, the built-in admin login is off
-- `R2_*`: Cloudflare R2, for uploads
+- `R2_*`: Cloudflare R2, for uploads. Create four buckets, give each a public address and enter both here:
+  `ads`, `assets` (the website's own images), `products` (`media/` for images, `files/` for downloads) and `blog`.
+  A bucket without an address is off, and its upload button says which setting is missing.
 
 ## Search engines
 

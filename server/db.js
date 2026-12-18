@@ -170,6 +170,13 @@ const SCHEMA = [
     clicks INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (ad_id, slot_id, day)
   )`,
+  // A file to download: { url, name, size }. Websites get a better button text along with it, once.
+  `DO $$ BEGIN
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'apps' AND column_name = 'file') THEN
+      ALTER TABLE apps ADD COLUMN file JSONB;
+      UPDATE product_types SET button = 'Visit website' WHERE key = 'Website' AND button = 'Open website';
+    END IF;
+  END $$`,
   // When a product got its link. Until then it is only announced.
   `ALTER TABLE apps ADD COLUMN IF NOT EXISTS released_at TIMESTAMPTZ`,
   `UPDATE apps SET released_at = created_at WHERE released_at IS NULL AND link <> ''`,

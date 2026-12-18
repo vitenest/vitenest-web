@@ -3,10 +3,11 @@ import { Link, useParams } from 'react-router-dom';
 import { Check, ExternalLink, FileText, Plus, X } from 'lucide-react';
 import { legalDocs } from '../../../shared/legal';
 import { productMeta } from '../../../shared/seo';
-import { byImportance, isComingSoon } from '../../../shared/types';
+import { buttonsOf, byImportance, isComingSoon } from '../../../shared/types';
 import AppGrid from '../components/AppGrid';
 import Breadcrumbs from '../components/Breadcrumbs';
 import NewBadge from '../components/NewBadge';
+import ProductButton from '../components/ProductButton';
 import Slider from '../components/Slider';
 import HexIcon from '../../common/components/HexIcon';
 import Rich from '../../common/components/Rich';
@@ -78,7 +79,9 @@ function Product({ app }) {
                 <Link to={`/request?idea=${encodeURIComponent(app.name)}`} className="btn-primary">{words.wantFirst}</Link>
               </>
             ) : (
-              <a href={app.link} target="_blank" rel="noopener" className="btn-primary">{type.button} <ExternalLink size={16} /></a>
+              buttonsOf(app, type, words).map((button, index) => (
+                <ProductButton key={button.kind} button={button} className={index ? 'btn-secondary' : 'btn-primary'} />
+              ))
             )}
             {app.links.map(({ label, url }) => (
               <a key={url} href={url} target="_blank" rel="noopener" className="btn-secondary">{label} <ExternalLink size={16} /></a>

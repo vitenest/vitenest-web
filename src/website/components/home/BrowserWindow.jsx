@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ExternalLink, LockKeyhole } from 'lucide-react';
+import { LockKeyhole } from 'lucide-react';
 import AppIcon from '../../../common/components/AppIcon';
 import NewBadge from '../NewBadge';
+import ProductButton from '../ProductButton';
 import Slider from '../Slider';
 import HexIcon from '../../../common/components/HexIcon';
 import { countVisit } from '../../../common/api';
 import { useContent } from '../../../common/context/useContent';
-import { isComingSoon } from '../../../../shared/types';
+import { buttonsOf, isComingSoon } from '../../../../shared/types';
 import styles from './BrowserWindow.module.css';
 
 const MAX_TABS = 5;
@@ -50,7 +51,7 @@ export default function BrowserWindow({ type, apps, t }) {
                   </button>
                 ))}
               </Slider>
-              <div className={styles.address}>{isComingSoon(open) ? words.comingSoon : <><LockKeyhole size={14} /> {hostOf(open.link)}</>}</div>
+              <div className={styles.address}>{isComingSoon(open) ? words.comingSoon : <><LockKeyhole size={14} /> {open.link ? hostOf(open.link) : open.file.name}</>}</div>
               <div className={styles.page} key={open.id}>
                 <div>
                   <h3>{open.name}</h3>
@@ -59,9 +60,7 @@ export default function BrowserWindow({ type, apps, t }) {
                     {isComingSoon(open) ? (
                       <Link to={`/request?idea=${encodeURIComponent(open.name)}`} className="btn-primary">{words.wantFirst}</Link>
                     ) : (
-                      <a href={open.link} target="_blank" rel="noopener noreferrer" className="btn-primary" onClick={() => countVisit(open.appSlug)}>
-                        {type.button} <ExternalLink size={16} />
-                      </a>
+                      <ProductButton button={buttonsOf(open, type, words)[0]} onClick={() => countVisit(open.appSlug)} />
                     )}
                     <Link to={`/app/${open.appSlug}`} className="btn-secondary">{words.details}</Link>
                   </div>

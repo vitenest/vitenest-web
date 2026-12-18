@@ -236,7 +236,7 @@ export function adminPlacements(db, storage) {
   });
 
   router.post('/upload', receiveMedia, async (req, res) => {
-    res.json(await storage.save(req.file, { folder: 'media', allowVideo: true }));
+    res.json(await storage.saveMedia(req.file, 'ads'));
   });
 
   return router;

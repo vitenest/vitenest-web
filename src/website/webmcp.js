@@ -55,7 +55,7 @@ export function registerTools({ types, name, navigate }) {
         const slug = text(input, 'page').split('/').filter(Boolean).pop() ?? '';
         const app = await api(`/api/apps/${encodeURIComponent(slug)}`);
         return JSON.stringify({
-          ...summary(app, types), link: app.link, features: app.features, requirements: app.requirements, questions: app.faqs,
+          ...summary(app, types), link: app.link, download: app.file?.url, features: app.features, requirements: app.requirements, questions: app.faqs,
         });
       },
     },

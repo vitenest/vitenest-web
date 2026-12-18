@@ -4,6 +4,7 @@ import { ExternalLink } from 'lucide-react';
 import { postMeta } from '../../shared/seo';
 import { useSite } from '../common/context/useContent';
 import { api, useApi } from '../common/api';
+import { MediaArea } from './mediaArea';
 import { ContentFields, ImageField } from './fields';
 import MarkdownEditor from './MarkdownEditor';
 import SeoFields from './SeoFields';
@@ -151,9 +152,9 @@ function ExistingPost({ id }) {
 export default function PostEditor() {
   const { id } = useParams();
   return (
-    <>
+    <MediaArea value="blog">
       <PageHeader title={id === 'new' ? 'Write post' : 'Edit post'} />
       {id === 'new' ? <Editor initial={EMPTY} /> : <ExistingPost key={id} id={id} />}
-    </>
+    </MediaArea>
   );
 }

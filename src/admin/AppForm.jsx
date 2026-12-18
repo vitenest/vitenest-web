@@ -1,23 +1,25 @@
 import { useState } from 'react';
-import { X } from 'lucide-react';
+import { FileDown, X } from 'lucide-react';
 import { adaptedPolicy } from '../../shared/legal';
 import { productMeta } from '../../shared/seo';
-import { inSentence } from '../../shared/types';
+import { fileSize, inSentence, isComingSoon } from '../../shared/types';
 import AppIcon from '../common/components/AppIcon';
 import { useSite } from '../common/context/useContent';
 import { api } from '../common/api';
 import { ContentFields, IMAGE_TYPES } from './fields';
 import MarkdownEditor from './MarkdownEditor';
+import { MediaArea } from './mediaArea';
 import MediaLibrary from './MediaLibrary';
 import SeoFields from './SeoFields';
 import UploadButton from './UploadButton';
 import { Checkbox, Field, FormModal } from './ui';
 import styles from './Admin.module.css';
 
+const FILE_TYPES = '.apk,.aab,.xapk,.ipa,.exe,.msi,.dmg,.pkg,.deb,.rpm,.appimage,.zip,.7z,.rar,.pdf';
 const NEW_CATEGORY = '__new__';
 
 const emptyApp = (section) => ({
-  name: '', description: '', section, categoryId: '', isFeatured: false, link: '', links: [], icon: '', appSlug: '',
+  name: '', description: '', section, categoryId: '', isFeatured: false, link: '', file: null, links: [], icon: '', appSlug: '',
   content: '', features: [], faqs: [], version: '', requirements: '', images: [],
   metaTitle: '', metaDescription: '', shareImage: '', isNoindex: false,
   hasLegal: false, termsOfService: null, privacyPolicy: null,
@@ -44,7 +46,7 @@ const DETAILS = [
 const countWords = (text) => text.split(/\s+/).filter(Boolean).length;
 
 const rankingChecks = (form, isPlanned) => [
-  ['Has a link, so it is not “coming soon”', !isPlanned && Boolean(form.link)],
+  ['Has a link or a file, so it is not “coming soon”', !isPlanned && !isComingSoon(form)],
   ['Short description of 50 characters or more', form.description.length >= 50],
   ['Full description of 200 words or more', countWords(form.content) >= 200],
   ['Three features or more', form.features.filter(Boolean).length >= 3],
@@ -76,7 +78,8 @@ export default function AppForm({ app, type, categories, onClose, onSaved }) {
   const [form, setForm] = useState({ ...emptyApp(type.key), ...app, categoryId: app?.categoryId ?? '' });
   const [newCategory, setNewCategory] = useState('');
   const [library, setLibrary] = useState(null);
-  const [comingSoon, setComingSoon] = useState(Boolean(app) && !app.link);
+  const [comingSoon, setComingSoon] = useState(Boolean(app) && isComingSoon(app));
+  const [isUploading, setIsUploading] = useState(false);
 
   const update = (changes) => setForm((current) => ({ ...current, ...changes }));
   const set = (key) => (event) => update({ [key]: event.target.value });
@@ -94,6 +97,7 @@ export default function AppForm({ app, type, categories, onClose, onSaved }) {
   }
 
   async function handleSave() {
+    if (isUploading) throw new Error('Wait until the file is uploaded, then save.');
     let { categoryId } = form;
     if (categoryId === NEW_CATEGORY) {
       const created = await api('/api/admin/categories', { method: 'POST', body: { name: newCategory, section: form.section, isFeatured: true } });
@@ -103,13 +107,13 @@ export default function AppForm({ app, type, categories, onClose, onSaved }) {
     }
     await api(app ? `/api/admin/apps/${app.id}` : '/api/admin/apps', {
       method: app ? 'PUT' : 'POST',
-      body: { ...form, categoryId, link: comingSoon ? '' : form.link },
+      body: { ...form, categoryId, link: comingSoon ? '' : form.link, file: comingSoon ? null : form.file },
     });
     onSaved();
   }
 
   return (
-    <>
+    <MediaArea value="products">
       <FormModal title={app ? `Edit ${app.name}` : `Add ${inSentence(type.name)}`} onClose={onClose} onSave={handleSave} wide>
         <Field label="Name"><input value={form.name} onChange={set('name')} required maxLength={200} /></Field>
         <div className={styles.columns}>
@@ -136,14 +140,35 @@ export default function AppForm({ app, type, categories, onClose, onSaved }) {
         <h3 className={styles.sectionTitle}>Links</h3>
         <Checkbox
           label="Coming soon"
-          hint="Shows the product without a link, so visitors can see what you are making."
+          hint="Shows the product without a link or file, so visitors can see what you are making."
           checked={comingSoon}
           onChange={setComingSoon}
         />
         {!comingSoon && (
-          <Field label="App or website link" hint="Where the main button goes: the website, a store page or a download.">
-            <input type="url" value={form.link} onChange={set('link')} required placeholder="https://" />
-          </Field>
+          <>
+            <Field
+              label={form.file ? 'App or website link (optional)' : 'App or website link'}
+              hint="The website, or the page in a store. A Google Play link gets the button “Download from Play Store”."
+            >
+              <input type="url" value={form.link} onChange={set('link')} required={!form.file} placeholder="https://" />
+            </Field>
+            <div className="field">
+              <span>File to download (optional)</span>
+              {form.file && (
+                <div className={styles.file}>
+                  <FileDown size={20} aria-hidden="true" />
+                  <a href={form.file.url}>{form.file.name}</a> {fileSize(form.file.size)}
+                  <button type="button" className={styles.iconButton} onClick={() => update({ file: null })} aria-label="Remove file"><X size={18} /></button>
+                </div>
+              )}
+              <div className={styles.thumbs}>
+                <UploadButton path="/api/admin/upload/file" accept={FILE_TYPES} onBusy={setIsUploading} onUploaded={(file) => update({ file })}>
+                  {form.file ? 'Upload a newer file' : 'Upload file'}
+                </UploadButton>
+              </div>
+              <small>For example an APK, EXE, ZIP or PDF, up to 200 MB. The download button shows only when there is a file.</small>
+            </div>
+          </>
         )}
         <ContentFields fields={LINKS} values={form} onChange={update} />
 
@@ -195,7 +220,7 @@ export default function AppForm({ app, type, categories, onClose, onSaved }) {
           value={form}
           prefix="/app/"
           slugKey="appSlug"
-          automatic={productMeta(site, { ...form, name: form.name || 'Name', link: '', metaTitle: '', metaDescription: '' }, category)}
+          automatic={productMeta(site, { ...form, name: form.name || 'Name', link: '', file: null, metaTitle: '', metaDescription: '' }, category)}
           checks={rankingChecks(form, comingSoon)}
           onChange={update}
         />
@@ -221,6 +246,6 @@ export default function AppForm({ app, type, categories, onClose, onSaved }) {
           onSelect={(urls) => (library === 'icon' ? update({ icon: urls[0] }) : addImages(urls))}
         />
       )}
-    </>
+    </MediaArea>
   );
 }

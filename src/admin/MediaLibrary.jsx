@@ -1,11 +1,15 @@
-import { useState } from 'react';
+import { use, useState } from 'react';
 import { useApi } from '../common/api';
+import { MediaArea } from './mediaArea';
 import { Loaded, Modal } from './ui';
 import styles from './Admin.module.css';
 
-/** Picks from images already uploaded. onSelect receives a list of links. */
-export default function MediaLibrary({ onClose, onSelect, multiple = false }) {
-  const request = useApi('/api/admin/media');
+const isVideo = (url) => /\.(mp4|webm)$/.test(url);
+
+/** Picks from earlier uploads to the same bucket. onSelect receives a list of links. */
+export default function MediaLibrary({ onClose, onSelect, multiple = false, withVideos = false }) {
+  const request = useApi(`/api/admin/media/${use(MediaArea)}`);
+  const items = request.data?.filter((item) => withVideos || !isVideo(item.url));
   const [selected, setSelected] = useState([]);
 
   function toggle(url) {
@@ -14,13 +18,13 @@ export default function MediaLibrary({ onClose, onSelect, multiple = false }) {
   }
 
   return (
-    <Modal title="Uploaded images" onClose={onClose} wide>
+    <Modal title={withVideos ? 'Uploaded images and videos' : 'Uploaded images'} onClose={onClose} wide>
       <Loaded request={request}>
-        {request.data?.length === 0 && <p className="notice">No images uploaded yet.</p>}
+        {items?.length === 0 && <p className="notice">Nothing uploaded yet.</p>}
         <div className={styles.media}>
-          {request.data?.map((item) => (
+          {items?.map((item) => (
             <button key={item.key} type="button" aria-pressed={selected.includes(item.url)} onClick={() => toggle(item.url)}>
-              <img src={item.url} alt={item.key} loading="lazy" />
+              {isVideo(item.url) ? <video src={item.url} aria-label={item.key} muted preload="metadata" /> : <img src={item.url} alt={item.key} loading="lazy" />}
             </button>
           ))}
         </div>

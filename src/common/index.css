@@ -263,7 +263,7 @@ textarea {
   margin: 22px 0 6px;
 }
 
-.prose img {
+.prose img, .prose video {
   display: block;
   margin: 24px 0;
   border-radius: var(--radius);

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ExternalLink, Pencil, Plus, Star, Trash2 } from 'lucide-react';
+import { Download, ExternalLink, Pencil, Plus, Star, Trash2 } from 'lucide-react';
 import { api, useApi } from '../common/api';
 import { inSentence, isComingSoon } from '../../shared/types';
 import AppForm from './AppForm';
@@ -77,9 +77,15 @@ export default function AdminApps({ type }) {
                     <td>{categories.data?.find((c) => c.id === app.categoryId)?.name ?? 'None'}</td>
                     <td>
                       {isComingSoon(app) ? 'Coming soon' : (
-                        <a href={app.link} target="_blank" rel="noopener noreferrer">
-                          {app.link.replace(/^https?:\/\/(www\.)?/, '').slice(0, 40)} <ExternalLink size={13} />
-                        </a>
+                        <>
+                          {app.link && (
+                            <a href={app.link} target="_blank" rel="noopener noreferrer">
+                              {app.link.replace(/^https?:\/\/(www\.)?/, '').slice(0, 40)} <ExternalLink size={13} />
+                            </a>
+                          )}
+                          {app.link && app.file && <br />}
+                          {app.file && <a href={app.file.url}>{app.file.name} <Download size={13} /></a>}
+                        </>
                       )}
                     </td>
                     <td className={styles.rowActions}>

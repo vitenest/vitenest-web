@@ -29,7 +29,7 @@ const cells = (line) => line.trim().replace(/^\||\|$/g, '').split('|').map((cell
 
 const STARTS = /^(#{1,4} |- |\* |\d+\. |> |```|\||---+$|!\[[^\]]*\]\([^)\s]+\)$)/;
 
-/** Text to blocks: heading, list, quote, code, image, rule, table and paragraph. */
+/** Text to blocks: heading, list, quote, code, image, video, rule, table and paragraph. */
 export function parse(text) {
   const lines = (text ?? '').replaceAll('\r\n', '\n').split('\n');
   const blocks = [];
@@ -51,7 +51,7 @@ export function parse(text) {
       blocks.push({ type: 'heading', level: Math.max(2, heading[1].length), id: anchor(plain(children)), children });
       i++;
     } else if (image) {
-      if (isSafeLink(image[2])) blocks.push({ type: 'image', alt: image[1], src: image[2] });
+      if (isSafeLink(image[2])) blocks.push({ type: /\.(mp4|webm)$/i.test(image[2]) ? 'video' : 'image', alt: image[1], src: image[2] });
       i++;
     } else if (/^---+$/.test(line)) {
       blocks.push({ type: 'rule' });

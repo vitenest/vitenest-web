@@ -5,7 +5,7 @@ import helmet from 'helmet';
 import { rateLimit } from 'express-rate-limit';
 import { createAuth, publicUser } from './auth.js';
 import { createPages, loadSite } from './page.js';
-import { createStorage, receiveImage } from './storage.js';
+import { createStorage, receiveFile, receiveMedia } from './storage.js';
 import { adminCatalog, publicCatalog } from './routes/catalog.js';
 import { adminContent, publicContent } from './routes/content.js';
 import { adminBlog, publicBlog } from './routes/blog.js';
@@ -15,6 +15,7 @@ import { adminSettings } from './routes/settings.js';
 import { adminUsers } from './routes/users.js';
 import { embedRoutes } from './routes/embed.js';
 import { createVault } from './settings.js';
+import { oneOf } from './validate.js';
 
 const DIST = path.join(import.meta.dirname, '..', 'dist');
 
@@ -81,10 +82,14 @@ export function createApp({ db, config }) {
       (SELECT COALESCE(SUM(clicks), 0) FROM ad_stats WHERE day > CURRENT_DATE - 30)::int AS "adClicks"`);
     res.json(rows[0]);
   });
-  admin.post('/upload', receiveImage, async (req, res) => {
-    res.json(await storage.save(req.file, { folder: 'icons' }));
+  // Ads are missing here, because editors cannot touch them. See routes/placements.js.
+  const areaOf = (req) => oneOf(req.params.area, ['assets', 'products', 'blog'], 'Place');
+  admin.post('/upload/file', receiveFile, async (req, res) => res.json(await storage.saveFile(req.file)));
+  admin.post('/upload/:area', receiveMedia, async (req, res) => {
+    const area = areaOf(req);
+    res.json(await storage.saveMedia(req.file, area, { allowVideo: area !== 'assets' }));
   });
-  admin.get('/media', async (req, res) => res.json(await storage.list('icons')));
+  admin.get('/media/:area', async (req, res) => res.json(await storage.listMedia(areaOf(req))));
   admin.use(adminCatalog(db));
   admin.use('/content', adminContent(db));
   admin.use('/posts', adminBlog(db));

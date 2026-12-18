@@ -7,10 +7,11 @@ import { createApp } from '../server/app.js';
 import { syncBuiltinAdmin } from '../server/auth.js';
 import { loadConfig } from '../server/config.js';
 import { connect, embeddedPostgres, migrate } from '../server/db.js';
-import { detectType } from '../server/storage.js';
+import { createStorage, detectType } from '../server/storage.js';
+import { startFakeR2 } from './fake-r2.js';
 import { addStarterTools } from '../server/starter.js';
 import { parse } from '../shared/markdown.js';
-import { SORTS, isNew } from '../shared/types.js';
+import { SORTS, buttonsOf, isComingSoon, isNew } from '../shared/types.js';
 import { hostAllowed, pickWeighted, youtubeId } from '../server/routes/embed.js';
 
 const PASSWORD = 'test-password-for-ci';
@@ -168,6 +169,76 @@ test('new products and trending ones', async () => {
   assert.deepEqual([...apps].sort(SORTS.trending).map((app) => app.id), [planned.id, live.id]);
   assert.deepEqual([...apps].sort(SORTS.name).map((app) => app.name), ['Fresh Live', 'Fresh Planned']);
   for (const { id } of apps) await call('DELETE', `/api/admin/apps/${id}`);
+});
+
+test('uploads go to their own buckets', async (t) => {
+  const r2 = await startFakeR2(['ads', 'assets', 'products', 'blog']);
+  const withR2 = createApp({ db, config: { ...config, r2: loadConfig(r2.env).r2 } }).listen(0);
+  t.after(() => { withR2.closeAllConnections(); withR2.close(); r2.close(); });
+  await new Promise((resolve) => withR2.once('listening', resolve));
+
+  async function send(path, bytes, name) {
+    const body = new FormData();
+    body.append('file', new Blob([bytes]), name);
+    const res = await fetch(`http://localhost:${withR2.address().port}/api/admin${path}`, {
+      method: 'POST', body, headers: { Cookie: cookie, 'X-Requested-With': 'vitenest' },
+    });
+    return { status: res.status, data: await res.json() };
+  }
+  const keyOf = ({ data }) => data.url.slice(r2.env.R2_ENDPOINT.length + 1);
+  const png = Buffer.concat([Buffer.from('89504e470d0a1a0a', 'hex'), Buffer.alloc(20)]);
+  const mp4 = Buffer.concat([Buffer.from('\0\0\0\x18ftypisom', 'latin1'), Buffer.alloc(20)]);
+
+  assert.match(keyOf(await send('/placements/upload', mp4, 'a.mp4')), /^ads\/[\w-]+\.mp4$/);
+  assert.match(keyOf(await send('/placements/upload', png, 'a.png')), /^ads\/[\w-]+\.png$/);
+  assert.match(keyOf(await send('/upload/assets', png, 'a.png')), /^assets\/[\w-]+\.png$/);
+  assert.match(keyOf(await send('/upload/products', png, 'a.png')), /^products\/media\/[\w-]+\.png$/);
+  assert.match(keyOf(await send('/upload/blog', mp4, 'a.mp4')), /^blog\/[\w-]+\.mp4$/);
+  assert.equal((await send('/upload/assets', mp4, 'a.mp4')).status, 400);
+  assert.equal((await send('/upload/ads', png, 'a.png')).status, 400); // only through the ad manager
+  assert.equal((await send('/upload/blog', '<script>alert(1)</script>', 'a.png')).status, 400);
+
+  const apk = Buffer.alloc(3 * 1024 * 1024, 7);
+  const file = await send('/upload/file', apk, 'My App 1.2.APK');
+  assert.equal(file.status, 200);
+  assert.match(keyOf(file), /^products\/files\/[\w-]+\/my-app-1-2\.apk$/);
+  const stored = r2.objects.get(keyOf(file));
+  assert.ok(stored.body.equals(apk));
+  assert.equal(stored.disposition, 'attachment; filename="my-app-1-2.apk"');
+  for (const name of ['page.html', 'image.svg', 'noending', 'a.constructor']) assert.equal((await send('/upload/file', 'x', name)).status, 400);
+
+  // Files for download are not offered as pictures.
+  const storage = createStorage({ r2: loadConfig(r2.env).r2 });
+  assert.deepEqual((await storage.listMedia('products')).map((item) => item.key.split('/')[0]), ['media']);
+
+  // A product with only a file is finished, and can lose the file again.
+  const { data: app } = await call('POST', '/api/admin/apps', { name: 'File Only', section: 'Android App', file: file.data });
+  assert.equal(isComingSoon(app), false);
+  assert.deepEqual(app.file, file.data);
+  assert.ok((await call('GET', `/app/${app.appSlug}`)).data.includes(`<a href="${file.data.url}">Download</a>`));
+  assert.equal(isComingSoon((await call('PUT', `/api/admin/apps/${app.id}`, { file: null })).data), true);
+  assert.equal((await call('PUT', `/api/admin/apps/${app.id}`, { file: { url: 'javascript:alert(1)', name: 'x' } })).status, 400);
+  await call('DELETE', `/api/admin/apps/${app.id}`);
+
+  // Setup mistakes say what to do.
+  const broken = (changes) => createStorage({ r2: loadConfig({ ...r2.env, ...changes }).r2 });
+  const upload = { buffer: png, size: png.length };
+  await assert.rejects(broken({ R2_BLOG_URL: '' }).saveMedia(upload, 'blog'), /R2_BLOG_URL is missing/);
+  await assert.rejects(broken({ R2_BLOG_BUCKET: 'typo' }).saveMedia(upload, 'blog'), /no R2 bucket called "typo"/);
+  const old = broken({ R2_BLOG_URL: '', R2_BUCKET_NAME: 'assets', R2_PUBLIC_URL: 'https://old.example.com/' });
+  assert.match((await old.saveMedia(upload, 'blog')).url, /^https:\/\/old\.example\.com\/blog\/[\w-]+\.png$/);
+});
+
+test('product buttons fit what was added', () => {
+  const words = { download: 'Download', playStore: 'Download from Play Store', appStore: 'App Store' };
+  const labels = (app, schemaType = 'MobileApplication') => buttonsOf(app, { schemaType, button: 'Visit website' }, words).map((b) => b.label);
+  const file = { url: 'https://f.example.com/a.apk', name: 'a.apk', size: 1 };
+  const play = 'https://play.google.com/store/apps/details?id=x';
+  assert.deepEqual(labels({ link: '', file }), ['Download']);
+  assert.deepEqual(labels({ link: play, file: null }), ['Download from Play Store']);
+  assert.deepEqual(labels({ link: play, file }), ['Download', 'Download from Play Store']);
+  assert.deepEqual(labels({ link: 'https://example.com', file: null }, 'WebApplication'), ['Visit website']);
+  assert.deepEqual(labels({ link: 'https://example.com/?u=play.google.com', file }, 'WebApplication'), ['Visit website', 'Download']);
 });
 
 test('page content: edit, reject unsafe input, show in the page, restore', async () => {

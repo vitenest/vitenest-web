@@ -3,34 +3,34 @@ import { Bold, Code, Image, Italic, Link, List, ListOrdered, Minus, Quote, Table
 import Rich from '../common/components/Rich';
 import MediaLibrary from './MediaLibrary';
 import UploadButton from './UploadButton';
-import { IMAGE_TYPES } from './fields';
+import { MEDIA_TYPES } from './fields';
 import { Field, FormModal } from './ui';
 import styles from './Admin.module.css';
 
 const HEADINGS = [['', 'Paragraph'], ['## ', 'Heading 2'], ['### ', 'Heading 3'], ['#### ', 'Heading 4']];
 const BUTTONS = [
   ['Bold', Bold], ['Italic', Italic], ['Link', Link], ['Bullet list', List], ['Numbered list', ListOrdered],
-  ['Quote', Quote], ['Image', Image], ['Table', Table], ['Code', Code], ['Line', Minus],
+  ['Quote', Quote], ['Image or video', Image], ['Table', Table], ['Code', Code], ['Line', Minus],
 ];
 const TABLE = '| Column | Column |\n| --- | --- |\n| Text | Text |';
 
-function ImageDialog({ onClose, onInsert }) {
+function MediaDialog({ onClose, onInsert }) {
   const [url, setUrl] = useState('');
   const [alt, setAlt] = useState('');
   const [isPicking, setIsPicking] = useState(false);
   return (
     <>
-      <FormModal title="Add image" saveLabel="Add image" onClose={onClose} onSave={() => onInsert(`![${alt.replace(/[[\]]/g, '')}](${url.trim()})`)}>
-        <Field label="Image link"><input value={url} onChange={(e) => setUrl(e.target.value)} required pattern="(https?:/)?/[^\s\)]+" placeholder="https://" /></Field>
+      <FormModal title="Add image or video" saveLabel="Add" onClose={onClose} onSave={() => onInsert(`![${alt.replace(/[[\]]/g, '')}](${url.trim()})`)}>
+        <Field label="Link" hint="Videos need a link that ends with .mp4 or .webm. Uploads can be up to 50 MB."><input value={url} onChange={(e) => setUrl(e.target.value)} required pattern="(https?:/)?/[^\s\)]+" placeholder="https://" /></Field>
         <div className={styles.thumbs}>
-          <UploadButton accept={IMAGE_TYPES} onUploaded={(file) => setUrl(file.url)}>Upload</UploadButton>
+          <UploadButton accept={MEDIA_TYPES} onUploaded={(file) => setUrl(file.url)}>Upload</UploadButton>
           <button type="button" className="btn-secondary" onClick={() => setIsPicking(true)}>Choose uploaded</button>
         </div>
-        <Field label="Description" hint="Read aloud to people who cannot see the image, and used by image search.">
+        <Field label="Description" hint="Read aloud to people who cannot see it, and used by image search.">
           <input value={alt} onChange={(e) => setAlt(e.target.value)} required maxLength={300} />
         </Field>
       </FormModal>
-      {isPicking && <MediaLibrary onClose={() => setIsPicking(false)} onSelect={([link]) => setUrl(link)} />}
+      {isPicking && <MediaLibrary withVideos onClose={() => setIsPicking(false)} onSelect={([link]) => setUrl(link)} />}
     </>
   );
 }
@@ -85,7 +85,7 @@ export default function MarkdownEditor({ label, value, onChange, rows = 16 }) {
       case 'Bullet list': return changeLines((line) => `- ${line}`);
       case 'Numbered list': return changeLines((line, index) => `${index + 1}. ${line}`);
       case 'Quote': return changeLines((line) => `> ${line}`);
-      case 'Image': return setHasImageDialog(true);
+      case 'Image or video': return setHasImageDialog(true);
       case 'Table': return addBlock(TABLE);
       case 'Code': return addBlock('```\ncode\n```');
       default: return addBlock('---');
@@ -114,7 +114,7 @@ export default function MarkdownEditor({ label, value, onChange, rows = 16 }) {
           ? <div className={`prose ${styles.editorPreview}`} onClickCapture={(e) => e.preventDefault()}><Rich text={value} /></div>
           : <textarea ref={input} rows={rows} aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} />}
       </div>
-      {hasImageDialog && <ImageDialog onClose={() => setHasImageDialog(false)} onInsert={addBlock} />}
+      {hasImageDialog && <MediaDialog onClose={() => setHasImageDialog(false)} onInsert={addBlock} />}
     </div>
   );
 }

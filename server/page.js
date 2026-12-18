@@ -6,7 +6,7 @@ import { excerpt, parse } from '../shared/markdown.js';
 import {
   categoryMeta, headTags, homeMeta, postMeta, productLegalMeta, productMeta, siteName, textMeta, typeMeta,
 } from '../shared/seo.js';
-import { byImportance, isComingSoon, typeOf } from '../shared/types.js';
+import { buttonsOf, byImportance, isComingSoon, typeOf } from '../shared/types.js';
 import { usedIcons } from './icons.js';
 import { getPost, listPosts } from './routes/blog.js';
 import { getApp, listApps, listCategories, listTypes } from './routes/catalog.js';
@@ -38,6 +38,7 @@ const BLOCKS = {
   quote: (b) => `<blockquote>${b.lines.map((line) => `<p>${inline(line)}</p>`).join('')}</blockquote>`,
   code: (b) => `<pre><code>${esc(b.text)}</code></pre>`,
   image: (b) => `<img src="${esc(b.src)}" alt="${esc(b.alt)}">`,
+  video: (b) => `<video src="${esc(b.src)}" aria-label="${esc(b.alt)}" controls preload="metadata"></video>`,
   rule: () => '<hr>',
   table: (b) => `<table>${b.head ? `<thead>${row(b.head, 'th')}</thead>` : ''}<tbody>${b.rows.map((r) => row(r, 'td')).join('')}</tbody></table>`,
 };
@@ -122,7 +123,7 @@ async function resolve(db, site, url) {
     const category = categories.find((c) => c.id === app.categoryId);
     const words = contentOf(content, 'words');
     const main = head(app.name, app.description)
-      + `<p>${isComingSoon(app) ? esc(words.comingSoon) : `<a href="${esc(app.link)}">${esc(typeOf(types, app.section).button)}</a>`}</p>`
+      + `<p>${isComingSoon(app) ? esc(words.comingSoon) : buttonsOf(app, typeOf(types, app.section), words).map(({ href, label }) => `<a href="${esc(href)}">${esc(label)}</a>`).join(' ')}</p>`
       + (app.features.length ? `<h2>${esc(words.features)}</h2><ul>${app.features.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>` : '')
       + markdown(app.content)
       + (app.faqs.length ? `<h2>${esc(words.questions)}</h2>${questions(app.faqs)}` : '')

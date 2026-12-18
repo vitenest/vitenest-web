@@ -16,7 +16,7 @@ export const SCHEMA_TYPES = [
 export const STARTING_TYPES = [
   {
     key: 'Website', slug: 'websites', name: 'Website', plural: 'Websites', icon: 'Globe', tone: 'blue', display: 'browser',
-    schemaType: 'WebApplication', platform: 'Any', button: 'Open website', note: 'Opens in your browser',
+    schemaType: 'WebApplication', platform: 'Any', button: 'Visit website', note: 'Opens in your browser',
     intro: 'Free websites and online tools that open in your browser, with nothing to install.',
   },
   {
@@ -40,15 +40,39 @@ const UNKNOWN = { key: '', slug: '', name: 'Tool', plural: 'Tools', icon: 'Box',
 
 export const typeOf = (types, section) => types.find((type) => type.key === section) ?? UNKNOWN;
 
-/** Listings without a link are planned, not finished. */
-export const isComingSoon = (app) => !app.link;
+/** Listings without a link or a file are planned, not finished. */
+export const isComingSoon = (app) => !app.link && !app.file;
+
+const STORES = { 'play.google.com': 'playStore', 'apps.apple.com': 'appStore', 'itunes.apple.com': 'appStore' };
+
+function storeOf(link) {
+  try {
+    return STORES[new URL(link).hostname];
+  } catch {
+    return undefined;
+  }
+}
+
+/** The main buttons of a product. A download shows only with a file, and links to a store say so. */
+export function buttonsOf(app, type, words) {
+  const store = storeOf(app.link);
+  const file = app.file && { kind: 'file', label: words.download, href: app.file.url, note: fileSize(app.file.size) };
+  const link = app.link && { kind: store ?? 'link', label: store ? words[store] : type.button, href: app.link };
+  return (type.schemaType === 'WebApplication' ? [link, file] : [file, link]).filter(Boolean);
+}
+
+export function fileSize(bytes) {
+  if (!bytes) return '';
+  const mb = bytes / 1024 / 1024;
+  return mb < 1 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${mb.toFixed(mb < 10 ? 1 : 0)} MB`;
+}
 
 /** "Websites" inside a sentence is "websites", but names such as "iOS apps" stay as they are. */
 export const inSentence = (name) => (name.includes(' ') ? name : name.toLowerCase());
 
 const NEW_FOR = 7 * 24 * 60 * 60 * 1000;
 
-/** A product is new for 7 days after it was added with a link, or got its link. */
+/** A product is new for 7 days after it was added with a link or file, or got one. */
 export const isNew = (app) => !isComingSoon(app) && Date.now() - new Date(app.releasedAt) < NEW_FOR;
 
 /** Finished tools first, then featured ones. */

@@ -3,7 +3,7 @@
 // `site` is { origin, content, types, organization }.
 import { contentOf } from './content.js';
 import { excerpt } from './markdown.js';
-import { inSentence, isComingSoon, typeOf } from './types.js';
+import { fileSize, inSentence, isComingSoon, typeOf } from './types.js';
 
 export function siteName(site) {
   const { nameStart, nameEnd } = contentOf(site.content, 'brand');
@@ -143,7 +143,8 @@ export function productMeta(site, app, category) {
         url: site.origin + path,
         applicationCategory: 'UtilitiesApplication',
         ...(type.platform && { operatingSystem: type.platform }),
-        ...(type.schemaType === 'WebApplication' ? { browserRequirements: 'Requires JavaScript', sameAs: app.link } : { downloadUrl: app.link }),
+        ...(type.schemaType === 'WebApplication' ? { browserRequirements: 'Requires JavaScript', ...(app.link && { sameAs: app.link }) } : { downloadUrl: app.file?.url ?? app.link }),
+        ...(app.file?.size > 0 && { fileSize: fileSize(app.file.size) }),
         ...(app.version && { softwareVersion: app.version }),
         ...(app.requirements && { softwareRequirements: app.requirements }),
         ...(app.features?.length > 0 && { featureList: app.features }),

@@ -456,7 +456,7 @@ textarea.code {
   border-color: var(--accent);
 }
 
-.media img {
+.media img, .media video {
   width: 100%;
   height: 100%;
   object-fit: contain;
@@ -687,6 +687,19 @@ textarea.code {
 
 .checks [data-done] svg {
   color: var(--success);
+}
+
+.file {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  color: var(--text-muted);
+}
+
+.file a {
+  overflow-wrap: anywhere;
 }
 
 .picture {
