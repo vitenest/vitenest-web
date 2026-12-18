@@ -11,7 +11,7 @@ export default function Footer() {
   return (
     <footer className={styles.footer}>
       <div className={`container ${styles.grid}`}>
-        <p className={styles.lead}><Logo onDark /><small>{brand.tagline}</small></p>
+        <p className={styles.lead}><Logo /><small>{brand.tagline}</small></p>
         {columns.map((column) => (
           <nav key={column} aria-label={column}>
             <h2>{column}</h2>

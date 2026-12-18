@@ -4,24 +4,9 @@
   line-height: 1.2;
   letter-spacing: -0.035em;
   white-space: nowrap;
-}
-
-/* Two gradients, because blue blended into yellow turns green or gray in the middle. */
-.start, .end {
-  color: transparent;
-  background: linear-gradient(100deg, #1150bd, #3d8bff);
-  background-clip: text;
+  color: #1a6fe8;
 }
 
 .end {
-  padding-right: 0.04em; /* the tight spacing would cut the last letter */
-  background-image: linear-gradient(100deg, #fdbe0a, #ee9200);
-}
-
-.onDark .start, :global(html.dark) .start {
-  background-image: linear-gradient(100deg, #3d8bff, #7db4ff);
-}
-
-.onDark .end, :global(html.dark) .end {
-  background-image: linear-gradient(100deg, #ffd24a, #fba900);
+  color: #fbbc04;
 }
