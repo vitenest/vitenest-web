@@ -3,6 +3,7 @@ import { categoryMeta, textMeta, typeMeta } from '../../../shared/seo';
 import { byImportance, typeOf } from '../../../shared/types';
 import AppGrid from '../components/AppGrid';
 import Page from '../components/Page';
+import Slider from '../components/Slider';
 import Rich from '../../common/components/Rich';
 import { useContent, useSite } from '../../common/context/useContent';
 import { useApi } from '../../common/api';
@@ -56,14 +57,14 @@ export default function ToolCatalog() {
     >
       {category?.description && <div className={styles.description}><Rich text={category.description} /></div>}
 
-      <nav className={styles.types} aria-label="Type">
+      <Slider as="nav" outerClass={styles.slider} className={styles.types} aria-label="Type">
         <Link to={`/tools${search}`} aria-current={type ? undefined : 'page'}>{t.everything}</Link>
         {types.map((item) => (
           <Link key={item.key} to={`/tools/${item.slug}${search}`} aria-current={item === type ? 'page' : undefined} className={`tone-${item.tone}`}>
             {item.plural}
           </Link>
         ))}
-      </nav>
+      </Slider>
       <div className={styles.filters}>
         <input
           type="search"

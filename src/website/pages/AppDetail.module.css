@@ -25,10 +25,11 @@
 .screenshots {
   display: flex;
   gap: 14px;
-  margin-bottom: 48px;
-  padding-bottom: 14px;
-  overflow-x: auto;
   scroll-snap-type: x proximity;
+}
+
+.slider {
+  margin-bottom: 48px;
 }
 
 .screenshots button {

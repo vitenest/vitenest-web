@@ -1,0 +1,49 @@
+.slider {
+  position: relative;
+  min-width: 0;
+}
+
+.track {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+/* The row fades out where it goes on. */
+.track[data-left] { mask-image: linear-gradient(90deg, transparent 12px, #000 72px); }
+.track[data-right] { mask-image: linear-gradient(270deg, transparent 12px, #000 72px); }
+.track[data-left][data-right] { mask-image: linear-gradient(90deg, transparent 12px, #000 72px calc(100% - 72px), transparent calc(100% - 12px)); }
+
+.arrow {
+  position: absolute;
+  top: 50%;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  color: #fff;
+  background: var(--nest);
+  border-radius: 50%;
+  box-shadow: 0 4px 14px rgba(16, 50, 110, 0.3);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-50%) scale(0.6);
+  transition: opacity 0.2s, transform 0.2s, visibility 0.2s;
+}
+
+.arrow[data-shown] {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(-50%);
+}
+
+.left { left: 8px; }
+.right { right: 8px; }
+
+.right svg {
+  animation: nudge 1.6s ease-in-out infinite;
+}
+
+@keyframes nudge {
+  50% { transform: translateX(3px); }
+}

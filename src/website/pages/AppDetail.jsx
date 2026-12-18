@@ -6,6 +6,7 @@ import { productMeta } from '../../../shared/seo';
 import { byImportance, isComingSoon } from '../../../shared/types';
 import AppGrid from '../components/AppGrid';
 import Breadcrumbs from '../components/Breadcrumbs';
+import Slider from '../components/Slider';
 import HexIcon from '../../common/components/HexIcon';
 import Rich from '../../common/components/Rich';
 import { useContent, useSite, useTypeOf } from '../../common/context/useContent';
@@ -86,13 +87,13 @@ function Product({ app }) {
 
       <div className="container page">
         {app.images.length > 0 && (
-          <div className={styles.screenshots}>
+          <Slider outerClass={styles.slider} className={styles.screenshots}>
             {app.images.map((url, index) => (
               <button key={url} onClick={() => zoom(url)} aria-label={`Enlarge screenshot ${index + 1}`}>
                 <img src={url} alt={`${app.name} screenshot ${index + 1}`} loading="lazy" />
               </button>
             ))}
-          </div>
+          </Slider>
         )}
 
         <div className={hasDetails ? styles.body : styles.short}>

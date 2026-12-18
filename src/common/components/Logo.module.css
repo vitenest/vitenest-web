@@ -1,31 +1,27 @@
 .logo {
-  --blue: #1a6fe8;
-  --yellow: #f2a000; /* deeper than the V's, so thin letters read on a light page */
-  position: relative;
   display: inline-block;
   font-weight: 800;
   line-height: 1.2;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.035em;
   white-space: nowrap;
-  color: var(--blue);
 }
 
-.onDark, :global(html.dark) .logo {
-  --blue: #6ba6ff;
-  --yellow: #fbbc04;
+/* Two gradients, because blue blended into yellow turns green or gray in the middle. */
+.start, .end {
+  color: transparent;
+  background: linear-gradient(100deg, #1150bd, #3d8bff);
+  background-clip: text;
 }
 
 .end {
-  color: var(--yellow);
+  padding-right: 0.04em; /* the tight spacing would cut the last letter */
+  background-image: linear-gradient(100deg, #fdbe0a, #ee9200);
 }
 
-/* As tall as a capital letter. */
-.mark {
-  height: 0.74em;
-  margin-right: -0.045em;
-  overflow: visible;
+.onDark .start, :global(html.dark) .start {
+  background-image: linear-gradient(100deg, #3d8bff, #7db4ff);
 }
 
-.left { fill: var(--blue); stroke: var(--blue); }
-.right { fill: #fbbc04; stroke: #fbbc04; }
-.fold { fill: #34a853; stroke: #34a853; }
+.onDark .end, :global(html.dark) .end {
+  background-image: linear-gradient(100deg, #ffd24a, #fba900);
+}

@@ -41,9 +41,10 @@
   display: flex;
   gap: 2px;
   padding: 10px 12px 0;
-  overflow-x: auto;
+}
+
+.tabBar {
   background: color-mix(in srgb, var(--nest) 13%, var(--surface));
-  scrollbar-width: none;
 }
 
 .tabs button {

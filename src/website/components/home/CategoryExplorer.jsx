@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowDown } from 'lucide-react';
+import Slider from '../Slider';
 import ToolRow from '../ToolRow';
 import { inSentence } from '../../../../shared/types';
 import { useContent, useTypeOf } from '../../../common/context/useContent';
@@ -59,7 +60,7 @@ export default function CategoryExplorer({ apps, categories }) {
         {t.text && <p>{t.text}</p>}
       </header>
       <div className={`${styles.explorer} tone-${type.tone}`}>
-        <div className={styles.list} role="group" aria-label={t.title}>
+        <Slider outerClass={styles.slider} className={styles.list} role="group" aria-label={t.title}>
           {groups.map((group) => (
             <button
               key={group.id}
@@ -71,7 +72,7 @@ export default function CategoryExplorer({ apps, categories }) {
               <span>{group.apps.length}</span>
             </button>
           ))}
-        </div>
+        </Slider>
         <div className={styles.panel} key={chosen.id}>
           <div className={styles.top}>
             <p>{type.note}</p>

@@ -31,8 +31,8 @@ export const CONTENT = [
   {
     key: 'brand', area: 'Whole website', label: 'Name and footer', path: '/',
     fields: [
-      line('nameStart', 'Name, blue part', 'Vite', { max: 30 }),
-      line('nameEnd', 'Name, yellow part', 'Nest', { max: 30, optional: true }),
+      line('nameStart', 'Name, first part', 'Vite', { max: 30 }),
+      line('nameEnd', 'Name, second part', 'Nest', { max: 30, optional: true }),
       line('tagline', 'Line under the footer logo', 'Free to use. Paid for by ads.', { optional: true }),
       line('copyright', 'Copyright text', 'ViteNest, a sub-brand of Vite International. All rights reserved.', { hint: '© and the current year are added for you.' }),
       line('creditText', 'Credit text', 'Developed by', { optional: true }),

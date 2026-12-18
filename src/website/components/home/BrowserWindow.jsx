@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ExternalLink, LockKeyhole } from 'lucide-react';
 import AppIcon from '../../../common/components/AppIcon';
+import Slider from '../Slider';
 import HexIcon from '../../../common/components/HexIcon';
 import { useContent } from '../../../common/context/useContent';
 import { isComingSoon } from '../../../../shared/types';
@@ -39,14 +40,14 @@ export default function BrowserWindow({ type, apps, t }) {
         <div className={styles.browser}>
           {open ? (
             <>
-              <div className={styles.tabs} role="group" aria-label={type.plural}>
+              <Slider className={styles.tabs} outerClass={styles.tabBar} role="group" aria-label={type.plural}>
                 {apps.slice(0, MAX_TABS).map((app) => (
                   <button key={app.id} aria-pressed={app === open} onClick={() => setOpenId(app.id)}>
                     <AppIcon icon={app.icon} size={16} />
                     <span>{app.name}</span>
                   </button>
                 ))}
-              </div>
+              </Slider>
               <div className={styles.address}>{isComingSoon(open) ? words.comingSoon : <><LockKeyhole size={14} /> {hostOf(open.link)}</>}</div>
               <div className={styles.page} key={open.id}>
                 <div>

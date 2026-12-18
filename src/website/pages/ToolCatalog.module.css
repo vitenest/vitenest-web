@@ -11,10 +11,11 @@
 .types {
   display: flex;
   gap: 8px;
-  margin: 0 -24px 14px;
   padding: 4px 24px;
-  overflow-x: auto;
-  scrollbar-width: none;
+}
+
+.slider {
+  margin: 0 -24px 14px;
 }
 
 .types a {
@@ -41,6 +42,16 @@
   grid-template-columns: 1fr 240px;
   gap: 12px;
   margin-bottom: 36px;
+}
+
+@media (max-width: 700px) {
+  .slider {
+    margin: 0 -18px 12px;
+  }
+
+  .types {
+    padding: 4px 18px;
+  }
 }
 
 @media (max-width: 620px) {
