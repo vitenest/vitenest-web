@@ -100,6 +100,12 @@
   transition: transform 0.35s cubic-bezier(0.2, 1.5, 0.4, 1);
 }
 
+/* Planned apps look like an icon that is still installing. */
+.phone [data-soon] span {
+  color: var(--leaf-text);
+  background: var(--leaf-soft);
+}
+
 .phone img {
   width: 100%;
   height: 100%;

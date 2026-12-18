@@ -22,6 +22,15 @@
   font-weight: 600;
 }
 
+.text em {
+  margin-left: 9px;
+  font-size: 0.8125rem;
+  font-style: normal;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--yolk-text);
+}
+
 .text span {
   display: block;
   overflow: hidden;
@@ -42,4 +51,11 @@
 .row:hover .arrow, .row:focus-visible .arrow {
   opacity: 1;
   transform: none;
+}
+
+@media (max-width: 620px) {
+  .text em {
+    display: block;
+    margin: 0;
+  }
 }

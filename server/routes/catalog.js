@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { Router } from 'express';
+import { addStarterTools } from '../starter.js';
 import { HttpError, bad, httpUrl, oneOf, slugify, text } from '../validate.js';
 
 const SECTIONS = ['Website', 'Android App'];
@@ -70,7 +71,8 @@ function readApp(body) {
     section: oneOf(body.section, SECTIONS, 'Section'),
     category_id: text(body.categoryId, 'Category') || null,
     is_featured: Boolean(body.isFeatured),
-    link: httpUrl(body.link, 'Link', { required: true }),
+    // A listing without a link is shown as coming soon.
+    link: httpUrl(body.link, 'Link'),
     icon: text(body.icon, 'Icon', { max: 2000 }) || 'FileText',
     app_slug: slugify(body.appSlug || name) || `app-${crypto.randomUUID().slice(0, 8)}`,
     has_legal: hasLegal,
@@ -92,6 +94,11 @@ async function freeSlug(db, slug, ownId) {
 
 export function adminCatalog(db) {
   const router = Router();
+
+  router.post('/starter', async (req, res) => {
+    await addStarterTools(db);
+    res.status(201).json({ success: true });
+  });
 
   router.post('/categories', async (req, res) => {
     const { rows } = await db.query(

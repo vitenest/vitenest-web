@@ -5,7 +5,7 @@ import {
 } from 'lucide-react';
 import AppIcon, { isImage } from './AppIcon';
 import { HEXAGON } from './hexagon';
-import { isWebsite } from '../lib/kind';
+import { isComingSoon, isWebsite } from '../lib/kind';
 import styles from './Nest.module.css';
 
 const SPACING = 112;
@@ -91,7 +91,7 @@ export default function Nest({ apps, highlight }) {
     const app = shown[index];
     if (app) {
       return (
-        <a className={`${styles.app} ${isWebsite(app) ? '' : styles.android}`} data-kind={isWebsite(app) ? 'website' : 'android'} {...linkProps(cell, app.name, `/app/${app.appSlug}`)}>
+        <a className={`${styles.app} ${isWebsite(app) ? '' : styles.android}`} data-kind={isWebsite(app) ? 'website' : 'android'} {...linkProps(cell, isComingSoon(app) ? `${app.name}, coming soon` : app.name, `/app/${app.appSlug}`)}>
           <path d={HEXAGON} />
           {isImage(app.icon)
             ? <image href={app.icon} x={-28} y={-28} width={56} height={56} preserveAspectRatio="xMidYMid slice" className={styles.image} />

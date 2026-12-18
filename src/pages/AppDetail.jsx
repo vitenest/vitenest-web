@@ -4,7 +4,7 @@ import { Helmet } from 'react-helmet-async';
 import { ArrowLeft, ExternalLink, FileText, X } from 'lucide-react';
 import HexIcon from '../components/HexIcon';
 import { useApi } from '../lib/api';
-import { kindClass } from '../lib/kind';
+import { isComingSoon, kindClass } from '../lib/kind';
 import NotFound from './NotFound';
 import styles from './AppDetail.module.css';
 
@@ -40,11 +40,15 @@ export default function AppDetail() {
           <HexIcon icon={app.icon} size={88} />
           <div>
             <h1>{app.name}</h1>
-            <p>{isWebsite ? 'Website' : 'Android app'}{category && ` in ${category.name}`}</p>
+            <p>{isWebsite ? 'Website' : 'Android app'}{category && ` in ${category.name}`}{isComingSoon(app) && ', coming soon'}</p>
           </div>
-          <a href={app.link} target="_blank" rel="noopener noreferrer" className="btn-primary">
-            {isWebsite ? 'Open website' : 'Get the app'} <ExternalLink size={16} />
-          </a>
+          {isComingSoon(app) ? (
+            <Link to={`/request?idea=${encodeURIComponent(app.name)}`} className="btn-primary">I want this first</Link>
+          ) : (
+            <a href={app.link} target="_blank" rel="noopener noreferrer" className="btn-primary">
+              {isWebsite ? 'Open website' : 'Get the app'} <ExternalLink size={16} />
+            </a>
+          )}
         </header>
       </div>
 
@@ -62,7 +66,7 @@ export default function AppDetail() {
         <section className={styles.about}>
           <h2>About {app.name}</h2>
           <p>{app.description || 'No description yet.'}</p>
-          {app.createdAt && (
+          {app.createdAt && !isComingSoon(app) && (
             <p className={styles.added}>Added {new Date(app.createdAt).toLocaleDateString(undefined, { dateStyle: 'long' })}</p>
           )}
         </section>

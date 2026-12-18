@@ -47,6 +47,7 @@ export default function AppForm({ app, section, categories, onClose, onSaved }) 
   });
   const [newCategory, setNewCategory] = useState('');
   const [library, setLibrary] = useState(null);
+  const [comingSoon, setComingSoon] = useState(Boolean(app) && !app.link);
 
   const update = (changes) => setForm((current) => ({ ...current, ...changes }));
   const set = (key) => (event) => update({ [key]: event.target.value });
@@ -65,7 +66,7 @@ export default function AppForm({ app, section, categories, onClose, onSaved }) 
     }
     await api(app ? `/api/admin/apps/${app.id}` : '/api/admin/apps', {
       method: app ? 'PUT' : 'POST',
-      body: { ...form, categoryId },
+      body: { ...form, categoryId, link: comingSoon ? '' : form.link },
     });
     onSaved();
   }
@@ -74,7 +75,15 @@ export default function AppForm({ app, section, categories, onClose, onSaved }) 
     <>
       <FormModal title={app ? `Edit ${app.name}` : 'Add listing'} onClose={onClose} onSave={handleSave} wide>
         <Field label="Name"><input value={form.name} onChange={set('name')} required maxLength={200} /></Field>
-        <Field label="Link"><input type="url" value={form.link} onChange={set('link')} required placeholder="https://" /></Field>
+        <Checkbox
+          label="Coming soon"
+          hint="Shows the listing without a link, so visitors can see what you are making."
+          checked={comingSoon}
+          onChange={setComingSoon}
+        />
+        {!comingSoon && (
+          <Field label="Link"><input type="url" value={form.link} onChange={set('link')} required placeholder="https://" /></Field>
+        )}
         <Field label="Description"><textarea rows={4} value={form.description} onChange={set('description')} /></Field>
 
         <div className={styles.columns}>

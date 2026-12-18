@@ -6,6 +6,7 @@ import { syncBuiltinAdmin } from '../server/auth.js';
 import { loadConfig } from '../server/config.js';
 import { connect, embeddedPostgres, migrate } from '../server/db.js';
 import { detectType } from '../server/storage.js';
+import { addStarterTools } from '../server/starter.js';
 import { hostAllowed, pickWeighted, youtubeId } from '../server/routes/embed.js';
 
 const PASSWORD = 'test-password-for-ci';
@@ -111,6 +112,23 @@ test('apps: create, edit without losing fields, reject script links, unique slug
   const script = await call('POST', '/api/admin/apps', { ...input, link: 'javascript:alert(1)' });
   assert.equal(script.status, 400);
   assert.equal((await call('GET', '/api/nope')).status, 404);
+});
+
+test('listings without a link are coming soon, and the starter set needs an empty catalog', async () => {
+  const planned = await call('POST', '/api/admin/apps', { name: 'Planned', section: 'Website', link: '' });
+  assert.equal(planned.status, 201);
+  assert.equal(planned.data.link, '');
+  const finished = await call('PUT', `/api/admin/apps/${planned.data.id}`, { link: 'https://planned.example.com' });
+  assert.equal(finished.data.link, 'https://planned.example.com');
+  assert.equal((await call('POST', '/api/admin/starter')).status, 409);
+  assert.equal((await call('POST', '/api/admin/starter', null, { as: null })).status, 401);
+
+  const empty = await embeddedPostgres();
+  await migrate(empty);
+  await addStarterTools(empty);
+  const { rows } = await empty.query('SELECT link, category_id FROM apps');
+  assert.ok(rows.length > 5 && rows.every((row) => row.link === '' && row.category_id));
+  await empty.close();
 });
 
 test('contact messages are stored, bots are dropped', async () => {

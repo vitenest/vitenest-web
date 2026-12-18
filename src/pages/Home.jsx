@@ -11,7 +11,7 @@ import Websites from '../components/home/Websites';
 import MessageForm from '../components/MessageForm';
 import Nest from '../components/Nest';
 import { useApi } from '../lib/api';
-import { isWebsite } from '../lib/kind';
+import { isComingSoon, isWebsite } from '../lib/kind';
 import styles from './Home.module.css';
 
 const LEGEND = [
@@ -34,8 +34,8 @@ export default function Home() {
 
   const [highlight, setHighlight] = useState();
 
-  // Featured tools come first in every section.
-  const ordered = [...(apps ?? [])].sort((a, b) => b.isFeatured - a.isFeatured);
+  // Finished tools come first in every section, then featured ones.
+  const ordered = [...(apps ?? [])].sort((a, b) => isComingSoon(a) - isComingSoon(b) || b.isFeatured - a.isFeatured);
 
   function handleSearch(event) {
     event.preventDefault();
@@ -53,7 +53,10 @@ export default function Home() {
       <section className={`container ${styles.hero}`}>
         <div className={styles.heroText}>
           <h1><span><span>Free tools,</span></span> <span><span>all in one nest.</span></span></h1>
-          <p>We make websites, online tools and Android apps that anyone can use. Open one and start.</p>
+          <p>
+            We make websites, online tools and Android apps that anyone can use.{' '}
+            {ordered.every(isComingSoon) ? 'See what is coming and tell us what you need.' : 'Open one and start.'}
+          </p>
           <form role="search" className={styles.search} onSubmit={handleSearch}>
             <Search size={18} aria-hidden="true" />
             <input name="q" type="search" aria-label="Search tools and apps" placeholder="What do you need to do?" />

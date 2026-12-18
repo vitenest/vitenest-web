@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ExternalLink, Pencil, Plus, Star, Trash2 } from 'lucide-react';
 import { api, useApi } from '../../lib/api';
+import { isComingSoon } from '../../lib/kind';
 import AppForm from './AppForm';
 import { Loaded, PageHeader } from './ui';
 import styles from './Admin.module.css';
@@ -20,6 +21,15 @@ export default function AdminApps({ section }) {
   function reload() {
     apps.reload();
     categories.reload();
+  }
+
+  async function handleStarter() {
+    try {
+      await api('/api/admin/starter', { method: 'POST' });
+      reload();
+    } catch (err) {
+      window.alert(err.message);
+    }
   }
 
   async function handleEdit(app) {
@@ -48,7 +58,16 @@ export default function AdminApps({ section }) {
       </PageHeader>
       <Loaded request={apps}>
         {visible.length === 0 ? (
-          <div className="panel notice"><h2>Nothing listed yet</h2><p>What you add here appears on the public website.</p></div>
+          <div className="panel notice">
+            <h2>Nothing listed yet</h2>
+            <p>What you add here appears on the public website.</p>
+            {apps.data?.length === 0 && (
+              <>
+                <p>Not ready? Add a starter set of categories, websites and apps marked as coming soon, then edit them.</p>
+                <button className="btn-secondary" onClick={handleStarter}>Add starter set</button>
+              </>
+            )}
+          </div>
         ) : (
           <div className={`panel ${styles.tableWrap}`}>
             <table className={styles.table}>
@@ -62,9 +81,11 @@ export default function AdminApps({ section }) {
                     </td>
                     <td>{categories.data?.find((c) => c.id === app.categoryId)?.name ?? 'None'}</td>
                     <td>
-                      <a href={app.link} target="_blank" rel="noopener noreferrer">
-                        {app.link.replace(/^https?:\/\/(www\.)?/, '').slice(0, 40)} <ExternalLink size={13} />
-                      </a>
+                      {isComingSoon(app) ? 'Coming soon' : (
+                        <a href={app.link} target="_blank" rel="noopener noreferrer">
+                          {app.link.replace(/^https?:\/\/(www\.)?/, '').slice(0, 40)} <ExternalLink size={13} />
+                        </a>
+                      )}
                     </td>
                     <td className={styles.rowActions}>
                       <button className={styles.iconButton} onClick={() => handleEdit(app)} aria-label={`Edit ${app.name}`}>

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ExternalLink, LockKeyhole } from 'lucide-react';
 import AppIcon from '../AppIcon';
 import HexIcon from '../HexIcon';
+import { isComingSoon } from '../../lib/kind';
 import styles from './Websites.module.css';
 
 const MAX_TABS = 5;
@@ -20,13 +21,15 @@ export default function Websites({ apps }) {
   const [openId, setOpenId] = useState(null);
   const open = apps.find((app) => app.id === openId) ?? apps[0];
 
+  const allPlanned = apps.every(isComingSoon);
+
   return (
     <section id="websites" className={`container ${styles.section}`}>
       <div className={styles.stage}>
         <header>
           <div>
-            <h2 className="section-title">Websites, ready in a tab</h2>
-            <p>Nothing to install. {open ? 'Switch between them here, then open the one you need.' : 'Each one opens in your browser.'}</p>
+            <h2 className="section-title">{allPlanned ? 'Websites on the way' : 'Websites, ready in a tab'}</h2>
+            <p>Nothing to install. {open ? 'Switch between them to see what each one does.' : 'Each one opens in your browser.'}</p>
           </div>
           {apps.length > 0 && <Link to="/tools?section=Website">See all websites</Link>}
         </header>
@@ -42,15 +45,19 @@ export default function Websites({ apps }) {
                   </button>
                 ))}
               </div>
-              <div className={styles.address}><LockKeyhole size={14} /> {hostOf(open.link)}</div>
+              <div className={styles.address}>{isComingSoon(open) ? 'Coming soon' : <><LockKeyhole size={14} /> {hostOf(open.link)}</>}</div>
               <div className={styles.page} key={open.id}>
                 <div>
                   <h3>{open.name}</h3>
                   <p>{open.description}</p>
                   <div className={styles.actions}>
-                    <a href={open.link} target="_blank" rel="noopener noreferrer" className="btn-primary">
-                      Open website <ExternalLink size={16} />
-                    </a>
+                    {isComingSoon(open) ? (
+                      <Link to={`/request?idea=${encodeURIComponent(open.name)}`} className="btn-primary">I want this first</Link>
+                    ) : (
+                      <a href={open.link} target="_blank" rel="noopener noreferrer" className="btn-primary">
+                        Open website <ExternalLink size={16} />
+                      </a>
+                    )}
                     <Link to={`/app/${open.appSlug}`} className="btn-secondary">Details</Link>
                   </div>
                 </div>

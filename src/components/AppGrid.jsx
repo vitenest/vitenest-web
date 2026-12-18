@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import HexIcon from './HexIcon';
-import { isWebsite, kindClass } from '../lib/kind';
+import { isComingSoon, isWebsite, kindClass } from '../lib/kind';
 import styles from './AppGrid.module.css';
 
 export default function AppGrid({ apps }) {
@@ -11,7 +11,7 @@ export default function AppGrid({ apps }) {
           <HexIcon icon={app.icon} />
           <h3>{app.name}</h3>
           {app.description && <p>{app.description}</p>}
-          <span className={styles.kind}>{isWebsite(app) ? 'Website' : 'Android app'}</span>
+          <span className={styles.kind}>{isWebsite(app) ? 'Website' : 'Android app'}{isComingSoon(app) && ', coming soon'}</span>
         </Link>
       ))}
     </div>
