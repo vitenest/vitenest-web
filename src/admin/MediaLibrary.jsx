@@ -1,10 +1,9 @@
 import { use, useState } from 'react';
 import { useApi } from '../common/api';
+import { isVideo } from '../../shared/types';
 import { MediaArea } from './mediaArea';
 import { Loaded, Modal } from './ui';
 import styles from './Admin.module.css';
-
-const isVideo = (url) => /\.(mp4|webm)$/.test(url);
 
 /** Picks from earlier uploads to the same bucket. onSelect receives a list of links. */
 export default function MediaLibrary({ onClose, onSelect, multiple = false, withVideos = false }) {

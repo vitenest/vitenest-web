@@ -2,11 +2,11 @@ import { useState } from 'react';
 import { FileDown, X } from 'lucide-react';
 import { adaptedPolicy } from '../../shared/legal';
 import { productMeta } from '../../shared/seo';
-import { fileSize, inSentence, isComingSoon } from '../../shared/types';
+import { fileSize, inSentence, isComingSoon, isVideo, picturesOf } from '../../shared/types';
 import AppIcon from '../common/components/AppIcon';
 import { useSite } from '../common/context/useContent';
 import { api } from '../common/api';
-import { ContentFields, IMAGE_TYPES } from './fields';
+import { ContentFields, IMAGE_TYPES, MEDIA_TYPES } from './fields';
 import MarkdownEditor from './MarkdownEditor';
 import { MediaArea } from './mediaArea';
 import MediaLibrary from './MediaLibrary';
@@ -51,7 +51,7 @@ const rankingChecks = (form, isPlanned) => [
   ['Full description of 200 words or more', countWords(form.content) >= 200],
   ['Three features or more', form.features.filter(Boolean).length >= 3],
   ['Two questions or more', form.faqs.length >= 2],
-  ['At least one screenshot', form.images.length > 0],
+  ['At least one image', picturesOf(form).length > 0],
   ['Is in a category', Boolean(form.categoryId)],
   ['Own search title and description', Boolean(form.metaTitle && form.metaDescription)],
 ];
@@ -79,7 +79,8 @@ export default function AppForm({ app, type, categories, onClose, onSaved }) {
   const [newCategory, setNewCategory] = useState('');
   const [library, setLibrary] = useState(null);
   const [comingSoon, setComingSoon] = useState(Boolean(app) && isComingSoon(app));
-  const [isUploading, setIsUploading] = useState(false);
+  const [uploads, setUploads] = useState(0); // running ones
+  const countUpload = (isBusy) => setUploads((count) => count + (isBusy ? 1 : -1));
 
   const update = (changes) => setForm((current) => ({ ...current, ...changes }));
   const set = (key) => (event) => update({ [key]: event.target.value });
@@ -97,7 +98,7 @@ export default function AppForm({ app, type, categories, onClose, onSaved }) {
   }
 
   async function handleSave() {
-    if (isUploading) throw new Error('Wait until the file is uploaded, then save.');
+    if (uploads > 0) throw new Error('Wait until the upload is finished, then save.');
     let { categoryId } = form;
     if (categoryId === NEW_CATEGORY) {
       const created = await api('/api/admin/categories', { method: 'POST', body: { name: newCategory, section: form.section, isFeatured: true } });
@@ -145,30 +146,12 @@ export default function AppForm({ app, type, categories, onClose, onSaved }) {
           onChange={setComingSoon}
         />
         {!comingSoon && (
-          <>
-            <Field
-              label={form.file ? 'App or website link (optional)' : 'App or website link'}
-              hint="The website, or the page in a store. A Google Play link gets the button “Download from Play Store”."
-            >
-              <input type="url" value={form.link} onChange={set('link')} required={!form.file} placeholder="https://" />
-            </Field>
-            <div className="field">
-              <span>File to download (optional)</span>
-              {form.file && (
-                <div className={styles.file}>
-                  <FileDown size={20} aria-hidden="true" />
-                  <a href={form.file.url}>{form.file.name}</a> {fileSize(form.file.size)}
-                  <button type="button" className={styles.iconButton} onClick={() => update({ file: null })} aria-label="Remove file"><X size={18} /></button>
-                </div>
-              )}
-              <div className={styles.thumbs}>
-                <UploadButton path="/api/admin/upload/file" accept={FILE_TYPES} onBusy={setIsUploading} onUploaded={(file) => update({ file })}>
-                  {form.file ? 'Upload a newer file' : 'Upload file'}
-                </UploadButton>
-              </div>
-              <small>For example an APK, EXE, ZIP or PDF, up to 200 MB. The download button shows only when there is a file.</small>
-            </div>
-          </>
+          <Field
+            label={form.file ? 'App or website link (optional)' : 'App or website link'}
+            hint="The website, or the page in a store. A Google Play link gets the button “Download from Play Store”. Leave it empty if you upload a file below."
+          >
+            <input type="url" value={form.link} onChange={set('link')} required={!form.file} placeholder="https://" />
+          </Field>
         )}
         <ContentFields fields={LINKS} values={form} onChange={update} />
 
@@ -185,7 +168,7 @@ export default function AppForm({ app, type, categories, onClose, onSaved }) {
           <Field label="Version (optional)"><input value={form.version} onChange={set('version')} maxLength={60} /></Field>
         </div>
 
-        <h3 className={styles.sectionTitle}>Images</h3>
+        <h3 className={styles.sectionTitle}>Uploads</h3>
         <Field label="Icon" hint="Upload an image, or type an icon name from lucide.dev/icons, such as Zap.">
           <span className={styles.inline}>
             <span className={styles.iconPreview}><AppIcon icon={form.icon} /></span>
@@ -196,25 +179,53 @@ export default function AppForm({ app, type, categories, onClose, onSaved }) {
           <UploadButton accept={IMAGE_TYPES} onUploaded={({ url }) => update({ icon: url })}>Upload icon</UploadButton>
           <button type="button" className="btn-secondary" onClick={() => setLibrary('icon')}>Choose uploaded</button>
         </div>
-        <p className="field-label" style={{ margin: '20px 0 10px' }}>Screenshots</p>
-        <div className={styles.thumbs}>
-          {form.images.map((url, index) => (
-            <div key={url} className={styles.thumb}>
-              <img src={url} alt={`Screenshot ${index + 1}`} />
-              <button
-                type="button"
-                onClick={() => update({ images: form.images.filter((u) => u !== url) })}
-                aria-label={`Remove screenshot ${index + 1}`}
-              >
-                <X size={14} />
-              </button>
+        <fieldset className={styles.fieldset}>
+          <legend>Images and videos</legend>
+          <p className={styles.hint}>Shown on the product’s page. Images up to 10 MB, MP4 or WebM videos up to 50 MB. Saved in products/media.</p>
+          <div className={styles.thumbs}>
+            {form.images.map((url, index) => (
+              <div key={url} className={styles.thumb}>
+                {isVideo(url)
+                  ? <video src={url} aria-label={`Video ${index + 1}`} muted preload="metadata" />
+                  : <img src={url} alt={`Image ${index + 1}`} />}
+                <button
+                  type="button"
+                  onClick={() => update({ images: form.images.filter((u) => u !== url) })}
+                  aria-label={`Remove ${isVideo(url) ? 'video' : 'image'} ${index + 1}`}
+                >
+                  <X size={14} />
+                </button>
+              </div>
+            ))}
+          </div>
+          <div className={styles.thumbs}>
+            <UploadButton accept={MEDIA_TYPES} multiple onBusy={countUpload} onUploaded={({ url }) => addImages([url])}>Upload images or videos</UploadButton>
+            <button type="button" className="btn-secondary" onClick={() => setLibrary('images')}>Choose uploaded</button>
+          </div>
+        </fieldset>
+
+        <fieldset className={styles.fieldset}>
+          <legend>File for download</legend>
+          <p className={styles.hint}>
+            {comingSoon
+              ? 'Untick “Coming soon” to add a file.'
+              : 'Visitors get a download button when there is a file. An APK, EXE, ZIP, PDF or similar, up to 200 MB. Saved in products/files.'}
+          </p>
+          {!comingSoon && form.file && (
+            <div className={styles.file}>
+              <FileDown size={20} aria-hidden="true" />
+              <a href={form.file.url}>{form.file.name}</a> {fileSize(form.file.size)}
+              <button type="button" className={styles.iconButton} onClick={() => update({ file: null })} aria-label="Remove file"><X size={18} /></button>
             </div>
-          ))}
-        </div>
-        <div className={styles.thumbs} style={{ marginBottom: 24 }}>
-          <UploadButton accept={IMAGE_TYPES} multiple onUploaded={({ url }) => addImages([url])}>Upload screenshots</UploadButton>
-          <button type="button" className="btn-secondary" onClick={() => setLibrary('images')}>Choose uploaded</button>
-        </div>
+          )}
+          {!comingSoon && (
+            <div className={styles.thumbs}>
+              <UploadButton path="/api/admin/upload/file" accept={FILE_TYPES} onBusy={countUpload} onUploaded={(file) => update({ file })}>
+                {form.file ? 'Upload a newer file' : 'Upload file'}
+              </UploadButton>
+            </div>
+          )}
+        </fieldset>
 
         <SeoFields
           value={form}
@@ -242,6 +253,7 @@ export default function AppForm({ app, type, categories, onClose, onSaved }) {
       {library && (
         <MediaLibrary
           multiple={library === 'images'}
+          withVideos={library === 'images'}
           onClose={() => setLibrary(null)}
           onSelect={(urls) => (library === 'icon' ? update({ icon: urls[0] }) : addImages(urls))}
         />

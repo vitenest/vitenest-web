@@ -3,7 +3,7 @@
 // `site` is { origin, content, types, organization }.
 import { contentOf } from './content.js';
 import { excerpt, parse } from './markdown.js';
-import { fileSize, inSentence, isComingSoon, typeOf } from './types.js';
+import { fileSize, inSentence, isComingSoon, picturesOf, typeOf } from './types.js';
 
 export function siteName(site) {
   const { nameStart, nameEnd } = contentOf(site.content, 'brand');
@@ -121,6 +121,7 @@ export function categoryMeta(site, category, apps, options = {}) {
 }
 
 export function productMeta(site, app, category) {
+  const pictures = picturesOf(app);
   const type = typeOf(site.types, app.section);
   const path = `/app/${app.appSlug}`;
   const description = app.metaDescription || excerpt(app.description || app.content || `${app.name}: free ${inSentence(type.name)}.`);
@@ -128,7 +129,7 @@ export function productMeta(site, app, category) {
     title: category ? `${app.name} - ${category.name}` : app.name,
     description,
     path,
-    image: app.images[0],
+    image: pictures[0],
     seo: app,
     schema: [
       breadcrumbs(site, [
@@ -149,7 +150,7 @@ export function productMeta(site, app, category) {
         ...(app.version && { softwareVersion: app.version }),
         ...(app.requirements && { softwareRequirements: app.requirements }),
         ...(app.features?.length > 0 && { featureList: app.features }),
-        ...(app.images.length > 0 && { image: absolute(site, app.images[0]), screenshot: app.images.map((url) => absolute(site, url)) }),
+        ...(pictures.length > 0 && { image: absolute(site, pictures[0]), screenshot: pictures.map((url) => absolute(site, url)) }),
         datePublished: iso(app.createdAt),
         dateModified: iso(app.updatedAt),
         offers: { '@type': 'Offer', price: 0, priceCurrency: 'USD' },

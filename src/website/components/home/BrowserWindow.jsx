@@ -8,7 +8,7 @@ import Slider from '../Slider';
 import HexIcon from '../../../common/components/HexIcon';
 import { countVisit } from '../../../common/api';
 import { useContent } from '../../../common/context/useContent';
-import { buttonsOf, isComingSoon } from '../../../../shared/types';
+import { buttonsOf, isComingSoon, picturesOf } from '../../../../shared/types';
 import styles from './BrowserWindow.module.css';
 
 const MAX_TABS = 5;
@@ -67,7 +67,7 @@ export default function BrowserWindow({ type, apps, t }) {
                 </div>
                 <div className={styles.picture}>
                   <NewBadge app={open} />
-                  {open.images?.[0] ? <img src={open.images[0]} alt="" loading="lazy" /> : <HexIcon icon={open.icon} size={176} />}
+                  {picturesOf(open)[0] ? <img src={picturesOf(open)[0]} alt="" loading="lazy" /> : <HexIcon icon={open.icon} size={176} />}
                 </div>
               </div>
             </>

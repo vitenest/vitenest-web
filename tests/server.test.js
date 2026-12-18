@@ -195,6 +195,8 @@ test('uploads go to their own buckets', async (t) => {
   assert.match(keyOf(await send('/placements/upload', png, 'a.png')), /^ads\/[\w-]+\.png$/);
   assert.match(keyOf(await send('/upload/assets', png, 'a.png')), /^assets\/[\w-]+\.png$/);
   assert.match(keyOf(await send('/upload/products', png, 'a.png')), /^products\/media\/[\w-]+\.png$/);
+  const clip = await send('/upload/products', mp4, 'a.mp4');
+  assert.match(keyOf(clip), /^products\/media\/[\w-]+\.mp4$/);
   assert.match(keyOf(await send('/upload/blog', mp4, 'a.mp4')), /^blog\/[\w-]+\.mp4$/);
   assert.equal((await send('/upload/assets', mp4, 'a.mp4')).status, 400);
   assert.equal((await send('/upload/ads', png, 'a.png')).status, 400); // only through the ad manager
@@ -211,7 +213,17 @@ test('uploads go to their own buckets', async (t) => {
 
   // Files for download are not offered as pictures.
   const storage = createStorage({ r2: loadConfig(r2.env).r2 });
-  assert.deepEqual((await storage.listMedia('products')).map((item) => item.key.split('/')[0]), ['media']);
+  assert.deepEqual((await storage.listMedia('products')).map((item) => item.key.split('/')[0]), ['media', 'media']);
+
+  // A video in the gallery is never used as a picture.
+  const picture = 'https://img.example.com/shot.png';
+  const { data: shown } = await call('POST', '/api/admin/apps', { name: 'With Video', section: 'Website', link: 'https://v.example.com', images: [clip.data.url, picture] });
+  assert.deepEqual(shown.images, [clip.data.url, picture]);
+  const shownPage = (await call('GET', `/app/${shown.appSlug}`)).data;
+  assert.ok(shownPage.includes(`property="og:image" content="${picture}"`));
+  assert.ok(shownPage.includes(`"screenshot":["${picture}"]`));
+  assert.ok(!(await call('GET', '/sitemap.xml')).data.includes(clip.data.url));
+  await call('DELETE', `/api/admin/apps/${shown.id}`);
 
   // A product with only a file is finished, and can lose the file again.
   const { data: app } = await call('POST', '/api/admin/apps', { name: 'File Only', section: 'Android App', file: file.data });

@@ -191,7 +191,7 @@ async function readApp(db, body) {
     has_legal: hasLegal,
     terms_of_service: hasLegal ? legalDocument(body.termsOfService, 'Terms of Service', 'terms') : null,
     privacy_policy: hasLegal ? legalDocument(body.privacyPolicy, 'Privacy Policy', 'privacy') : null,
-    images: JSON.stringify(readList(body.images, 'the screenshots', 20).map((url) => imageUrl(url, 'Screenshot', { required: true }))),
+    images: JSON.stringify(readList(body.images, 'the images and videos', 20).map((url) => imageUrl(url, 'Image or video', { required: true }))),
     ...readSeo(body),
   };
 }

@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { Check, ExternalLink, FileText, Plus, X } from 'lucide-react';
 import { legalDocs } from '../../../shared/legal';
 import { productMeta } from '../../../shared/seo';
-import { buttonsOf, byImportance, isComingSoon } from '../../../shared/types';
+import { buttonsOf, byImportance, isComingSoon, isVideo } from '../../../shared/types';
 import AppGrid from '../components/AppGrid';
 import Breadcrumbs from '../components/Breadcrumbs';
 import NewBadge from '../components/NewBadge';
@@ -93,11 +93,13 @@ function Product({ app }) {
       <div className="container page">
         {app.images.length > 0 && (
           <Slider outerClass={styles.slider} className={styles.screenshots}>
-            {app.images.map((url, index) => (
+            {app.images.map((url, index) => (isVideo(url) ? (
+              <video key={url} src={url} aria-label={`${app.name} video ${index + 1}`} controls playsInline preload="metadata" />
+            ) : (
               <button key={url} onClick={() => zoom(url)} aria-label={`Enlarge screenshot ${index + 1}`}>
                 <img src={url} alt={`${app.name} screenshot ${index + 1}`} loading="lazy" />
               </button>
-            ))}
+            )))}
           </Slider>
         )}
 

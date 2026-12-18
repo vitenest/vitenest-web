@@ -9,9 +9,9 @@
 }
 
 /* The row fades out where it goes on. */
-.track[data-left] { mask-image: linear-gradient(90deg, transparent 12px, #000 72px); }
-.track[data-right] { mask-image: linear-gradient(270deg, transparent 12px, #000 72px); }
-.track[data-left][data-right] { mask-image: linear-gradient(90deg, transparent 12px, #000 72px calc(100% - 72px), transparent calc(100% - 12px)); }
+.track[data-left] { mask-image: linear-gradient(90deg, var(--faded, transparent) 12px, #000 72px); }
+.track[data-right] { mask-image: linear-gradient(270deg, var(--faded, transparent) 12px, #000 72px); }
+.track[data-left][data-right] { mask-image: linear-gradient(90deg, var(--faded, transparent) 12px, #000 72px calc(100% - 72px), var(--faded, transparent) calc(100% - 12px)); }
 
 .arrow {
   position: absolute;

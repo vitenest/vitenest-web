@@ -61,6 +61,12 @@ export function buttonsOf(app, type, words) {
   return (type.schemaType === 'WebApplication' ? [link, file] : [file, link]).filter(Boolean);
 }
 
+/** Product galleries hold images and videos. The ending of the link tells them apart. */
+export const isVideo = (url) => /\.(mp4|webm)$/i.test(url);
+
+/** The images of a product, for places that cannot show a video. */
+export const picturesOf = (app) => app.images.filter((url) => !isVideo(url));
+
 export function fileSize(bytes) {
   if (!bytes) return '';
   const mb = bytes / 1024 / 1024;

@@ -25,6 +25,7 @@
 }
 
 .screenshots {
+  --faded: #000; /* no fade: it would hide the play button of a video */
   display: flex;
   gap: 14px;
   scroll-snap-type: x proximity;
@@ -40,11 +41,22 @@
   cursor: zoom-in;
 }
 
-.screenshots img {
+.screenshots video {
+  flex-shrink: 0;
+  scroll-snap-align: start;
+  background: var(--night);
+}
+
+.screenshots img, .screenshots video {
   display: block;
   height: 420px;
   max-width: none;
   border-radius: var(--radius);
+}
+
+/* A wide video must not be wider than the screen. */
+.screenshots video {
+  max-width: 100%;
 }
 
 .links {
@@ -223,7 +235,7 @@
     gap: 36px;
   }
 
-  .screenshots img {
+  .screenshots img, .screenshots video {
     height: 340px;
   }
 }

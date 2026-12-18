@@ -1,6 +1,7 @@
 // The small set of Markdown used for text written in the admin panel. It becomes a tree that
 // React (components/Rich.jsx) and the server (server/page.js) both draw. HTML is never passed through.
 import { isSafeLink } from './content.js';
+import { isVideo } from './types.js';
 
 const INLINE = /`([^`]+)`|\[([^\]]+)\]\(([^)\s]+)\)|\*\*(.+?)\*\*|\*([^*\s](?:[^*]*[^*\s])?)\*/;
 
@@ -51,7 +52,7 @@ export function parse(text) {
       blocks.push({ type: 'heading', level: Math.max(2, heading[1].length), id: anchor(plain(children)), children });
       i++;
     } else if (image) {
-      if (isSafeLink(image[2])) blocks.push({ type: /\.(mp4|webm)$/i.test(image[2]) ? 'video' : 'image', alt: image[1], src: image[2] });
+      if (isSafeLink(image[2])) blocks.push({ type: isVideo(image[2]) ? 'video' : 'image', alt: image[1], src: image[2] });
       i++;
     } else if (/^---+$/.test(line)) {
       blocks.push({ type: 'rule' });

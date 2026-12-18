@@ -6,7 +6,7 @@ import { excerpt, parse } from '../shared/markdown.js';
 import {
   categoryMeta, headTags, homeMeta, postMeta, productLegalMeta, productMeta, siteName, textMeta, typeMeta,
 } from '../shared/seo.js';
-import { buttonsOf, byImportance, isComingSoon, typeOf } from '../shared/types.js';
+import { buttonsOf, byImportance, isComingSoon, picturesOf, typeOf } from '../shared/types.js';
 import { usedIcons } from './icons.js';
 import { getPost, listPosts } from './routes/blog.js';
 import { getApp, listApps, listCategories, listTypes } from './routes/catalog.js';
@@ -218,7 +218,7 @@ export async function listPages(db, config) {
     visible('categories') && ['/categories', newest(datesOf(categories))],
     ...categories.map((category) => [category, appsIn('categoryId', category.id)]).filter(([category, group]) => !category.isNoindex && group.length)
       .map(([category, group]) => [`/category/${category.slug}`, newest(category.updatedAt, datesOf(group))]),
-    ...apps.filter((app) => !app.isNoindex).map((app) => [`/app/${app.appSlug}`, newest(app.updatedAt), app.images]),
+    ...apps.filter((app) => !app.isNoindex).map((app) => [`/app/${app.appSlug}`, newest(app.updatedAt), picturesOf(app)]),
     posts.length > 0 && visible('blog') && ['/blog', newest(posts.map(postDate))],
     ...posts.filter((post) => !post.isNoindex).map((post) => [`/blog/${post.slug}`, postDate(post), [post.coverImage]]),
     ...TEXT_PAGES.filter(visible).map((key) => [`/${key}`]),
