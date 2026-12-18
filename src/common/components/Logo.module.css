@@ -1,0 +1,25 @@
+.logo {
+  --blue: #4285f4;
+  --yellow: #f9ab00; /* a little deeper than the icon's, so it reads on white */
+  font-weight: 750;
+  line-height: 1.2;
+  letter-spacing: -0.035em;
+  white-space: nowrap;
+  color: var(--blue);
+}
+
+.onDark, :global(html.dark) .logo {
+  --blue: #6ba1f8;
+  --yellow: #fbbc04;
+}
+
+.end {
+  color: var(--yellow);
+}
+
+/* The letter is painted in two colors: its dot and its stem. */
+.dot {
+  color: transparent;
+  background: linear-gradient(#34a853 0 0.43em, var(--blue) 0.43em);
+  background-clip: text;
+}

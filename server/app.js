@@ -1,4 +1,5 @@
 import path from 'node:path';
+import compression from 'compression';
 import express from 'express';
 import helmet from 'helmet';
 import { rateLimit } from 'express-rate-limit';
@@ -41,6 +42,7 @@ export function createApp({ db, config }) {
     strictTransportSecurity: config.isProduction,
   }));
 
+  app.use(compression());
   app.use(embedRoutes(db));
   app.use(express.json({ limit: '300kb' }));
   app.use((req, res, next) => {
@@ -111,9 +113,10 @@ export function createApp({ db, config }) {
   app.get('/blog/rss.xml', pages.rss);
   app.get('/llms.txt', pages.llms);
   app.use('/assets', express.static(path.join(DIST, 'assets'), { immutable: true, maxAge: '1y', fallthrough: false }));
-  // The bare template must not be reachable next to the finished home page.
+  // The bare templates must not be reachable next to the finished pages.
   app.get('/index.html', (req, res) => res.redirect(301, '/'));
-  app.use(express.static(DIST, { index: false, redirect: false }));
+  app.get('/admin/index.html', (req, res) => res.redirect(301, '/admin'));
+  app.use(express.static(DIST, { index: false, redirect: false, maxAge: '1d' }));
   app.get(['/admin', '/admin/{*path}'], pages.admin);
   app.get('/{*path}', pages.public);
 

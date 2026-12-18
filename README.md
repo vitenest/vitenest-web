@@ -12,7 +12,7 @@ npm run dev:server
 npm run dev
 ```
 
-Run the last two in separate terminals and open http://localhost:5173. Without a `.env` file, the server uses a
+Run the last two in separate terminals and open http://localhost:5173 (admin panel: http://localhost:5173/admin). Without a `.env` file, the server uses a
 local database in `.data` and prints a development login. Copy `.env.example` to `.env` to set your own values.
 
 | Command | What it does |
@@ -63,8 +63,9 @@ Good to know:
 | --- | --- |
 | `server/` | API, sign-in, database and uploads |
 | `server/embed-loader.js` | The script that connected websites load |
-| `src/pages/` | Public pages |
-| `src/pages/admin/` | Admin panel; the ad manager is in `monetization/` |
+| `src/website/` | The public website, its own app (`src/index.html`) |
+| `src/admin/` | The admin panel, its own app at `/admin`; the ad manager is in `monetization/` |
+| `src/common/` | What both use: logo, icons, colors and API calls |
 | `shared/types.js` | The product types a new site starts with; more are added in the admin panel |
 | `shared/legal.js` | Makes each product's privacy policy and terms from the website's own |
 | `shared/content.js` | Every editable text and its original wording; the admin panel's Page content editor is built from it |

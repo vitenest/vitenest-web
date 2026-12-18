@@ -20,6 +20,7 @@
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1083.0",
     "@fontsource-variable/hanken-grotesk": "^5.3.1",
+    "compression": "^1.8.2",
     "express": "^5.2.1",
     "express-rate-limit": "^8.7.6",
     "helmet": "^9.0.0",

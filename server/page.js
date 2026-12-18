@@ -7,6 +7,7 @@ import {
   categoryMeta, headTags, homeMeta, postMeta, productLegalMeta, productMeta, siteName, textMeta, typeMeta,
 } from '../shared/seo.js';
 import { byImportance, isComingSoon, typeOf } from '../shared/types.js';
+import { usedIcons } from './icons.js';
 import { getPost, listPosts } from './routes/blog.js';
 import { getApp, listApps, listCategories, listTypes } from './routes/catalog.js';
 import { savedContent } from './routes/content.js';
@@ -68,8 +69,8 @@ async function resolve(db, site, url) {
   const missing = { status: 404, meta: { ...textMeta(site, 'notFound', pathname, { noindex: true }), schema: [] }, main: head(contentOf(content, 'notFound').title, contentOf(content, 'notFound').text), preload: {} };
   if (rest.length) return missing;
 
-  const apps = (await listApps(db)).sort(byImportance);
-  const categories = await listCategories(db);
+  const [apps, categories] = await Promise.all([listApps(db), listCategories(db)]);
+  apps.sort(byImportance);
   const lists = { '/api/apps': apps, '/api/categories': categories };
   const listed = apps.filter((app) => !app.isNoindex);
 
@@ -177,7 +178,7 @@ const tagManager = (id) => [
 ];
 
 export async function loadSite(db, config) {
-  const [content, types, settings] = await Promise.all([savedContent(db), listTypes(db), getSettings(db)]);
+  const [content, types, settings, icons] = await Promise.all([savedContent(db), listTypes(db), getSettings(db), usedIcons(db)]);
   const { google, organization } = settings;
   return {
     google,
@@ -185,6 +186,7 @@ export async function loadSite(db, config) {
       origin: config.siteUrl,
       content,
       types,
+      icons,
       organization,
       captcha: { mode: google.captcha, siteKey: google.captcha === 'off' ? '' : google.captchaSiteKey },
     },
@@ -192,13 +194,13 @@ export async function loadSite(db, config) {
 }
 
 export function createPages({ db, config, dist }) {
-  const template = () => fs.readFile(path.join(dist, 'index.html'), 'utf8');
+  const template = (file) => fs.readFile(path.join(dist, file), 'utf8');
   const fill = (html, marker, text) => html.replace(marker, () => text);
 
   return {
     async admin(req, res) {
       const { site } = await loadSite(db, config);
-      const html = fill(await template(), '</head>', `<meta name="robots" content="noindex, nofollow"><script type="application/json" id="site-data">${json({ site, preload: {} })}</script></head>`);
+      const html = fill(await template('admin/index.html'), '</head>', `<script type="application/json" id="site-data">${json({ site, preload: {} })}</script></head>`);
       res.set('Cache-Control', 'no-store').type('html').send(html);
     },
 
@@ -217,7 +219,7 @@ export function createPages({ db, config, dist }) {
         return `<${name}${list} data-seo>${name === 'script' ? `${text.replaceAll('<', '\\u003c')}</script>` : ''}`;
       });
       const [gtmHead, gtmBody] = google.gtmId ? tagManager(google.gtmId) : ['', ''];
-      let html = await template();
+      let html = await template('index.html');
       html = fill(html, /<title>.*?<\/title>/, `<title>${esc(page.meta.title)}</title>`);
       html = fill(html, '</head>', [
         ...tags,

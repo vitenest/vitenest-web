@@ -493,3 +493,20 @@ test('helpers', () => {
   assert.equal(pickWeighted(ads, 0.2).id, 'a');
   assert.equal(pickWeighted(ads, 0.3).id, 'b');
 });
+
+test('the website and the admin panel are separate, small downloads', async () => {
+  const get = (path) => call('GET', path, null, { as: null });
+  const website = (await get('/')).data;
+  const admin = (await get('/admin')).data;
+  assert.match(website, /assets\/website-/);
+  assert.doesNotMatch(website, /assets\/admin-/);
+  assert.match(admin, /assets\/admin-/);
+  assert.doesNotMatch(admin, /assets\/website-/);
+  assert.equal((await get('/admin/index.html')).headers.get('location'), '/admin');
+
+  // Pages carry the shapes of their icons, and files are sent compressed.
+  const { site } = JSON.parse(/id="site-data">(.*?)<\/script>/.exec(website)[1]);
+  assert.match(site.icons.Globe, /^<(path|circle)/);
+  const script = /assets\/website-[^"]+\.js/.exec(website)[0];
+  assert.ok((await get(`/${script}`)).headers.get('content-encoding'));
+});
