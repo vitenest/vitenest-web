@@ -21,7 +21,7 @@
 
 .brand {
   padding: 0 12px 20px;
-  font-family: var(--font-display);
+  font-family: var(--font-sans);
   font-size: 1.25rem;
   font-weight: 700;
   color: var(--text);
@@ -136,7 +136,7 @@
 
 .stat strong {
   display: block;
-  font-family: var(--font-display);
+  font-family: var(--font-sans);
   font-size: 2rem;
   line-height: 1.2;
   color: var(--text);

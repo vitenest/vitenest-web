@@ -1,67 +1,62 @@
 :root {
   color-scheme: light;
 
-  /* Brand: a deep blue nest with a yolk inside. These two never change with the theme. */
+  /* The nest keeps its own colors in both themes. Everything else stays neutral. */
   --nest: #2a24e4;
-  --nest-deep: #1d18b8;
-  --nest-light: #4a45f5;
   --yolk: #ffc629;
-  --yolk-hover: #ffd35c;
-  --ink: #100e33;
+  --ink: #17171c;
 
-  --bg: #f5f5fc;
+  --bg: #ffffff;
   --surface: #ffffff;
-  --surface-sunken: #ebebf8;
-  --text: #100e33;
-  --text-muted: #565478;
-  --border: #dddcf0;
-  --border-strong: #bebcdc;
+  --surface-sunken: #f6f6f8;
+  --text: #17171c;
+  --text-muted: #62636d;
+  --border: #e7e7ec;
+  --border-strong: #cfcfd7;
 
   --accent: #2a24e4;
   --accent-hover: #1d18b8;
-  --accent-soft: #e6e5ff;
+  --accent-soft: #f0f0fe;
   --on-accent: #ffffff;
 
   --danger: #c0262d;
   --danger-soft: #fdecec;
   --success: #067647;
-  --success-soft: #e3f6ec;
-  --star: #d98407;
+  --success-soft: #e8f6ef;
+  --star: #b7791f;
 
-  --shadow: 0 1px 2px rgba(16, 14, 51, 0.05);
-  --shadow-lifted: 0 18px 40px rgba(16, 14, 51, 0.14);
+  --shadow: none;
+  --shadow-lifted: 0 10px 28px rgba(23, 23, 28, 0.1);
 
-  --radius: 20px;
-  --radius-small: 12px;
-  --font-sans: 'Funnel Sans Variable', system-ui, sans-serif;
-  --font-display: 'Funnel Display Variable', system-ui, sans-serif;
-  --speed: 0.2s cubic-bezier(0.2, 0.7, 0.3, 1);
+  --radius: 14px;
+  --radius-small: 9px;
+  --font-sans: 'Hanken Grotesk Variable', system-ui, sans-serif;
+  --speed: 0.18s ease;
 }
 
 html.dark {
   color-scheme: dark;
 
-  --bg: #0b0a1f;
-  --surface: #161436;
-  --surface-sunken: #100e2a;
-  --text: #efeefe;
-  --text-muted: #a6a3cc;
-  --border: #292652;
-  --border-strong: #454180;
+  --bg: #111114;
+  --surface: #18181c;
+  --surface-sunken: #1d1d22;
+  --text: #f1f1f4;
+  --text-muted: #a2a3ae;
+  --border: #2a2a31;
+  --border-strong: #44444e;
 
-  --accent: #aaa7ff;
-  --accent-hover: #c8c6ff;
-  --accent-soft: #25215f;
-  --on-accent: #100e33;
+  --accent: #a9a7ff;
+  --accent-hover: #c6c5ff;
+  --accent-soft: #24233d;
+  --on-accent: #17171c;
 
   --danger: #ff8b8b;
-  --danger-soft: #3a1b2a;
+  --danger-soft: #351d20;
   --success: #5fd6a0;
-  --success-soft: #11342a;
-  --star: #f5b53d;
+  --success-soft: #16302a;
+  --star: #e5b04a;
 
-  --shadow: none;
-  --shadow-lifted: 0 18px 40px rgba(0, 0, 0, 0.45);
+  --shadow-lifted: 0 10px 28px rgba(0, 0, 0, 0.4);
 }
 
 * {
@@ -85,16 +80,16 @@ body {
 }
 
 h1, h2, h3, h4 {
-  font-family: var(--font-display);
+  font-family: var(--font-sans);
   font-weight: 700;
   line-height: 1.2;
   text-wrap: balance;
   overflow-wrap: anywhere;
 }
 
-h1 { font-size: clamp(2rem, 5vw, 2.75rem); letter-spacing: -0.035em; }
-h2 { font-size: clamp(1.6rem, 3.4vw, 2.1rem); letter-spacing: -0.03em; }
-h3 { font-size: 1.2rem; letter-spacing: -0.015em; }
+h1 { font-size: clamp(1.75rem, 3.4vw, 2.25rem); letter-spacing: -0.02em; }
+h2 { font-size: 1.375rem; letter-spacing: -0.012em; }
+h3 { font-size: 1.0625rem; letter-spacing: -0.005em; }
 
 a {
   color: var(--accent);
@@ -162,15 +157,15 @@ textarea {
 
 .container {
   width: 100%;
-  max-width: 1240px;
+  max-width: 1120px;
   margin: 0 auto;
   padding: 0 24px;
 }
 
 .page {
   flex: 1;
-  padding-top: 64px;
-  padding-bottom: 112px;
+  padding-top: 24px;
+  padding-bottom: 96px;
 }
 
 .panel {
@@ -202,7 +197,7 @@ textarea {
 .topics {
   display: grid;
   grid-template-columns: 1fr 1.4fr;
-  gap: 20px 64px;
+  gap: 10px 64px;
 }
 
 .topics h2 {
@@ -213,8 +208,7 @@ textarea {
 .topics > :not(h2) {
   grid-column: 2;
   max-width: 54ch;
-  margin-bottom: 52px;
-  font-size: 1.25rem;
+  margin-bottom: 28px;
   color: var(--text-muted);
 }
 
@@ -230,15 +224,14 @@ textarea {
 }
 
 .split > div:first-child p, .split ul {
-  margin-top: 16px;
-  font-size: 1.12rem;
+  margin-top: 12px;
   color: var(--text-muted);
 }
 
 .split li {
-  padding: 14px 0;
+  padding: 12px 0;
   list-style: none;
-  border-bottom: 2px solid var(--border);
+  border-bottom: 1px solid var(--border);
 }
 
 .split > .panel {
@@ -252,8 +245,7 @@ textarea {
 
   .topics > :not(h2) {
     grid-column: 1;
-    margin-bottom: 32px;
-    font-size: 1.12rem;
+    margin-bottom: 24px;
   }
 
   .split {
@@ -266,13 +258,13 @@ textarea {
   }
 }
 
-.btn-primary, .btn-secondary, .btn-yolk {
+.btn-primary, .btn-secondary {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
   padding: 11px 22px;
-  font-weight: 650;
+  font-weight: 600;
   border: 1px solid transparent;
   border-radius: var(--radius-small);
   transition: background var(--speed), border-color var(--speed), color var(--speed);
@@ -284,13 +276,6 @@ textarea {
 
 .btn-primary { background: var(--accent); }
 .btn-primary:hover { background: var(--accent-hover); }
-
-.btn-yolk, .btn-yolk:hover {
-  color: var(--ink);
-}
-
-.btn-yolk { background: var(--yolk); }
-.btn-yolk:hover { background: var(--yolk-hover); }
 
 .btn-secondary {
   color: var(--text);

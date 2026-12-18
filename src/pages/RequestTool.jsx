@@ -1,9 +1,7 @@
-import { useSearchParams } from 'react-router-dom';
 import MessageForm from '../components/MessageForm';
 import Page from '../components/Page';
 
 export default function RequestTool() {
-  const [params] = useSearchParams();
   return (
     <Page title="Request a tool" intro="Tell us what you need. We read every request and choose what to build from them.">
       <div className="split">
@@ -24,7 +22,7 @@ export default function RequestTool() {
         >
           <label className="field">
             <span>Tool name or idea</span>
-            <input name="subject" required maxLength={200} defaultValue={params.get('idea') ?? ''} placeholder="PDF to Word converter" />
+            <input name="subject" required maxLength={200} placeholder="PDF to Word converter" />
           </label>
           <label className="field">
             <span>What would it help you do?</span>

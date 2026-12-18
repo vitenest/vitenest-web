@@ -21,7 +21,7 @@ export default function Navbar() {
     <header className={styles.header}>
       <div className={`container ${styles.bar}`}>
         <Link to="/" className={styles.logo} onClick={close}>
-          <Logo />
+          <Logo size={26} />
           <span>ViteNest</span>
         </Link>
 
@@ -36,7 +36,7 @@ export default function Navbar() {
               {link.name}
             </NavLink>
           ))}
-          <Link to="/request" className={`btn-yolk ${styles.menuRequest}`} onClick={close}>Request a tool</Link>
+          <Link to="/request" className={`btn-primary ${styles.menuRequest}`} onClick={close}>Request a tool</Link>
         </nav>
 
         <div className={styles.actions}>
@@ -47,7 +47,7 @@ export default function Navbar() {
           >
             {theme === 'dark' ? <Sun size={20} /> : <Moon size={20} />}
           </button>
-          <Link to="/request" className="btn-yolk" onClick={close}>Request a tool</Link>
+          <Link to="/request" className="btn-primary" onClick={close}>Request a tool</Link>
           <button
             className={`${styles.iconButton} ${styles.menuButton}`}
             onClick={() => setIsOpen(!isOpen)}

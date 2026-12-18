@@ -1,13 +1,11 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
-import { ArrowRight, Plus, Search } from 'lucide-react';
+import { Plus, Search } from 'lucide-react';
 import AppGrid from '../components/AppGrid';
 import MessageForm from '../components/MessageForm';
 import Nest from '../components/Nest';
 import { useApi } from '../lib/api';
 import styles from './Home.module.css';
-
-const PROMISE = 'You never pay for a tool here, and you never sign up. Ads cover the bill, and your ideas decide what we build next.';
 
 const FAQS = [
   ['Is everything really free?', 'Yes. Ads on our websites and apps pay for them, so there is nothing to buy.'],
@@ -25,10 +23,10 @@ export default function Home() {
   const ordered = [...(apps ?? [])].sort((a, b) => b.isFeatured - a.isFeatured);
   const usedCategories = (categories ?? []).filter((category) => apps?.some((app) => app.categoryId === category.id));
 
-  function go(event, name, path) {
+  function handleSearch(event) {
     event.preventDefault();
-    const value = new FormData(event.currentTarget).get(name).trim();
-    navigate(value ? `${path}?${name}=${encodeURIComponent(value)}` : path);
+    const query = new FormData(event.currentTarget).get('q').trim();
+    navigate(query ? `/tools?q=${encodeURIComponent(query)}` : '/tools');
   }
 
   return (
@@ -38,19 +36,17 @@ export default function Home() {
         <meta name="description" content="Free websites, online tools and Android apps from ViteNest. No account needed." />
       </Helmet>
 
-      <section className={styles.hero}>
-        <div className={`container ${styles.heroGrid}`}>
-          <div className={styles.heroText}>
-            <h1>Free tools, all in one nest.</h1>
-            <p>We make websites, online tools and Android apps that anyone can use. Open one and start.</p>
-            <form role="search" className={styles.search} onSubmit={(event) => go(event, 'q', '/tools')}>
-              <Search size={22} aria-hidden="true" />
-              <input name="q" type="search" aria-label="Search tools and apps" placeholder="What do you need to do?" />
-              <button className="btn-yolk">Search</button>
-            </form>
-          </div>
-          <div className={styles.nest}>{(apps || error) && <Nest apps={ordered} />}</div>
+      <section className={`container ${styles.hero}`}>
+        <div className={styles.heroText}>
+          <h1>Free tools, all in one nest.</h1>
+          <p>We make websites, online tools and Android apps that anyone can use. Open one and start.</p>
+          <form role="search" className={styles.search} onSubmit={handleSearch}>
+            <Search size={18} aria-hidden="true" />
+            <input name="q" type="search" aria-label="Search tools and apps" placeholder="What do you need to do?" />
+            <button className="btn-primary">Search</button>
+          </form>
         </div>
+        <div className={styles.nest}>{(apps || error) && <Nest apps={ordered} />}</div>
       </section>
 
       {error && <p role="alert" className="container error-message" style={{ marginTop: 32 }}>{error}</p>}
@@ -58,10 +54,10 @@ export default function Home() {
       {ordered.length > 0 && (
         <section className={`container ${styles.section}`}>
           <div className={styles.heading}>
-            <h2>In the nest</h2>
-            <Link to="/tools">See all {apps.length} <ArrowRight size={20} /></Link>
+            <h2>Tools and apps</h2>
+            <Link to="/tools">See all {apps.length}</Link>
           </div>
-          <AppGrid apps={ordered.slice(0, 5)} lead />
+          <AppGrid apps={ordered.slice(0, 6)} />
           {usedCategories.length > 0 && (
             <nav className={styles.categories} aria-label="Categories">
               {usedCategories.map((category) => (
@@ -72,34 +68,18 @@ export default function Home() {
         </section>
       )}
 
-      <section className={`container ${styles.section}`}>
-        <p className={styles.promise}>
-          {PROMISE.split(' ').map((word, index) => <span key={index}>{word} </span>)}
-        </p>
-      </section>
-
-      <section className={styles.idea}>
-        <div className="container">
-          <h2>What should we build next?</h2>
-          <form onSubmit={(event) => go(event, 'idea', '/request')}>
-            <input name="idea" aria-label="Your idea" maxLength={200} placeholder="A tool that…" />
-            <button className="btn-primary">Send your idea <ArrowRight size={20} /></button>
-          </form>
-        </div>
-      </section>
-
       <section className={`container ${styles.section} ${styles.columns}`}>
         <div>
-          <h2>Good to know</h2>
+          <h2>Questions</h2>
           {FAQS.map(([question, answer]) => (
             <details key={question} className={styles.faq}>
-              <summary>{question} <Plus size={24} /></summary>
+              <summary>{question} <Plus size={18} /></summary>
               <p>{answer}</p>
             </details>
           ))}
         </div>
         <div className={styles.newsletter}>
-          <h2>First to know</h2>
+          <h2>New tools by email</h2>
           <p>Leave your email and we will write when something new is out.</p>
           <MessageForm
             kind="newsletter"

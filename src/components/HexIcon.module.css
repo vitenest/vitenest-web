@@ -3,10 +3,10 @@
   display: grid;
   flex-shrink: 0;
   place-items: center;
-  color: var(--ink);
 }
 
 .hex > svg {
+  color: var(--accent-soft);
   position: absolute;
   inset: 0;
   width: 100%;
@@ -15,6 +15,7 @@
 
 .icon {
   position: relative;
+  color: var(--accent);
   display: grid;
   place-items: center;
 }

@@ -1,5 +1,5 @@
 .group {
-  margin-bottom: 72px;
+  margin-bottom: 48px;
 }
 
 .group h2 {
@@ -17,25 +17,19 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 20px;
-  padding: 24px 0;
+  padding: 16px 0;
   color: var(--text);
-  border-bottom: 2px solid var(--border);
-  transition: padding var(--speed), border-color var(--speed);
+  border-bottom: 1px solid var(--border);
 }
 
 .category:hover {
-  padding-left: 14px;
   color: var(--accent);
   border-color: var(--accent);
 }
 
-.category h3 {
-  font-size: clamp(1.5rem, 3.4vw, 2.2rem);
-  letter-spacing: -0.035em;
-}
-
 .category span {
   flex-shrink: 0;
+  font-size: 0.9375rem;
   color: var(--text-muted);
 }
 

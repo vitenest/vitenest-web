@@ -4,7 +4,6 @@ import { Helmet } from 'react-helmet-async';
 import { ArrowLeft, ExternalLink, FileText, X } from 'lucide-react';
 import HexIcon from '../components/HexIcon';
 import { useApi } from '../lib/api';
-import { toneOf } from '../lib/tone';
 import NotFound from './NotFound';
 import styles from './AppDetail.module.css';
 
@@ -34,20 +33,18 @@ export default function AppDetail() {
         <meta name="description" content={(app.description || app.name).slice(0, 160)} />
       </Helmet>
 
-      <div className={styles.hero} style={toneOf(app.name)}>
-        <div className="container">
-          <Link to="/tools" className={styles.back}><ArrowLeft size={18} /> All tools</Link>
-          <header className={styles.header}>
-            <HexIcon icon={app.icon} size={150} />
-            <div>
-              <h1>{app.name}</h1>
-              <p>{isWebsite ? 'Website' : 'Android app'}{category && ` in ${category.name}`}</p>
-            </div>
-            <a href={app.link} target="_blank" rel="noopener noreferrer" className={styles.open}>
-              {isWebsite ? 'Open website' : 'Get the app'} <ExternalLink size={20} />
-            </a>
-          </header>
-        </div>
+      <div className={`container ${styles.hero}`}>
+        <Link to="/tools" className={styles.back}><ArrowLeft size={16} /> All tools</Link>
+        <header className={styles.header}>
+          <HexIcon icon={app.icon} size={88} />
+          <div>
+            <h1>{app.name}</h1>
+            <p>{isWebsite ? 'Website' : 'Android app'}{category && ` in ${category.name}`}</p>
+          </div>
+          <a href={app.link} target="_blank" rel="noopener noreferrer" className="btn-primary">
+            {isWebsite ? 'Open website' : 'Get the app'} <ExternalLink size={16} />
+          </a>
+        </header>
       </div>
 
       <div className="container page">
