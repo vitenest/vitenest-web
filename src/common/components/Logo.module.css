@@ -1,12 +1,28 @@
 .logo {
+  position: relative;
   display: inline-block;
-  font-weight: 800;
+  font-weight: 760;
   line-height: 1.2;
-  letter-spacing: -0.035em;
+  letter-spacing: -0.042em;
   white-space: nowrap;
-  color: #1a6fe8;
+  color: var(--logo, var(--text));
 }
 
 .end {
+  color: var(--nest);
+}
+
+.letter {
+  position: relative;
+  margin-left: 0.07em;
+}
+
+.letter svg {
   color: #fbbc04;
+  position: absolute;
+  top: 0.265em;
+  left: calc(50% - 0.021em); /* the letter's own tight spacing moves its middle */
+  width: 0.215em;
+  height: 0.215em;
+  transform: translateX(-50%);
 }

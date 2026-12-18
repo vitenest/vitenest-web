@@ -170,6 +170,16 @@ const SCHEMA = [
     clicks INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (ad_id, slot_id, day)
   )`,
+  // When a product got its link. Until then it is only announced.
+  `ALTER TABLE apps ADD COLUMN IF NOT EXISTS released_at TIMESTAMPTZ`,
+  `UPDATE apps SET released_at = created_at WHERE released_at IS NULL AND link <> ''`,
+  // Visits per day, without anything about the visitor. They decide what is trending.
+  `CREATE TABLE IF NOT EXISTS app_stats (
+    app_id TEXT NOT NULL REFERENCES apps(id) ON DELETE CASCADE,
+    day DATE NOT NULL DEFAULT CURRENT_DATE,
+    visits INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (app_id, day)
+  )`,
 ];
 
 export async function migrate(db) {

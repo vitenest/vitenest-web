@@ -5,7 +5,7 @@ import {
 } from 'lucide-react';
 import AppIcon, { isImage } from '../../common/components/AppIcon';
 import { HEXAGON } from '../../common/components/hexagon';
-import { isComingSoon } from '../../../shared/types';
+import { isComingSoon, isNew } from '../../../shared/types';
 import { useContent, useTypeOf } from '../../common/context/useContent';
 import styles from './Nest.module.css';
 
@@ -35,6 +35,14 @@ const CELLS = (() => {
   }
   return cells.sort((a, b) => a.ring - b.ring || a.angle - b.angle);
 })();
+
+/** A raised white cell: its shadow, its edge and its face. */
+const Tile = () => (
+  <>
+    <path d={HEXAGON} className={styles.edge} />
+    <path d={HEXAGON} className={styles.face} />
+  </>
+);
 
 /**
  * The ViteNest signature: a honeycomb where each app owns a cell. Apps fill it
@@ -74,6 +82,11 @@ export default function Nest({ apps, highlight }) {
 
   const kindClass = (kind) => `${styles.tile} ${highlight && highlight !== kind ? styles.faded : ''}`;
 
+  function labelOf(app) {
+    const note = isComingSoon(app) ? words.comingSoon : isNew(app) && words.new;
+    return note ? `${app.name}, ${note.toLowerCase()}` : app.name;
+  }
+
   function linkProps(cell, label, path) {
     const activate = () => setActive({ x: cell.x, y: cell.y, label });
     const clear = () => setActive(null);
@@ -96,8 +109,8 @@ export default function Nest({ apps, highlight }) {
     const app = shown[index];
     if (app) {
       return (
-        <a className={`${kindClass(app.section)} tone-${typeOf(app).tone}`} {...linkProps(cell, isComingSoon(app) ? `${app.name}, ${words.comingSoon.toLowerCase()}` : app.name, `/app/${app.appSlug}`)}>
-          <path d={HEXAGON} />
+        <a className={`${kindClass(app.section)} tone-${typeOf(app).tone}`} {...linkProps(cell, labelOf(app), `/app/${app.appSlug}`)}>
+          <Tile />
           {isImage(app.icon)
             ? <image href={app.icon} x={-28} y={-28} width={56} height={56} preserveAspectRatio="xMidYMid slice" className={styles.image} />
             : <g transform="translate(-21 -21)"><AppIcon icon={app.icon} size={42} /></g>}
@@ -107,7 +120,7 @@ export default function Nest({ apps, highlight }) {
     if (index === shown.length) {
       return (
         <a className={`${kindClass('idea')} ${styles.idea}`} {...linkProps(cell, words.idea, '/request')}>
-          <path d={HEXAGON} />
+          <Tile />
           <g transform="translate(-21 -21)"><Plus size={42} strokeWidth={2.5} /></g>
         </a>
       );
@@ -124,12 +137,22 @@ export default function Nest({ apps, highlight }) {
 
   return (
     <svg ref={svg} className={styles.nest} viewBox="-400 -350 800 700" role="group" aria-label="Our websites and apps">
+      <linearGradient id="nest-face" gradientUnits="userSpaceOnUse" x1="-20" y1="-62" x2="20" y2="62">
+        <stop className={styles.top} />
+        <stop offset="1" className={styles.bottom} />
+      </linearGradient>
       {CELLS.map((cell, index) => (
         <g key={cell.key} transform={`translate(${cell.x} ${cell.y})`}>
           <g className={styles.enter} style={{ animationDelay: `${cell.ring * 130 + (index % 6) * 22}ms` }}>
             <g className={styles.cell} data-x={cell.x} data-y={cell.y}>{content(cell, index)}</g>
           </g>
         </g>
+      ))}
+      {/* After the cells, so that no neighbour covers them */}
+      {shown.map((app, index) => isNew(app) && (
+        <foreignObject key={app.id} x={CELLS[index].x - 14} y={CELLS[index].y - 66} width={110} height={34} className={styles.badge} aria-hidden="true">
+          <span>{words.new}</span>
+        </foreignObject>
       ))}
       <g className={styles.routes} aria-hidden="true">
         {ROUTE_ANGLES.map((angle, index) => (

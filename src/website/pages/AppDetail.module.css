@@ -8,17 +8,19 @@
   grid-template-columns: auto 1fr auto;
   gap: 24px;
   align-items: center;
-  padding: 32px;
-  background: var(--hex);
-  border-radius: 28px;
+  padding: 36px 0 44px;
+  border-bottom: 1px solid var(--border);
 }
 
-.header > span:first-child {
-  --hex: var(--surface);
+.header h1 {
+  font-size: clamp(2.125rem, 4.6vw, 3.25rem);
+  font-weight: 640;
+  letter-spacing: -0.042em;
 }
 
 .header p {
-  margin-top: 2px;
+  margin-top: 6px;
+  font-size: 1.125rem;
   color: var(--text-muted);
 }
 
@@ -235,7 +237,7 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 16px;
     justify-items: center;
-    padding: 28px 20px 20px;
+    padding: 20px 0 32px;
     text-align: center;
   }
 

@@ -38,6 +38,15 @@ export function uploadFile(path, file) {
   return api(path, { method: 'POST', body });
 }
 
+const visited = new Set();
+
+/** Tells the server that a product was opened, at most once per page load. Decides what is trending. */
+export function countVisit(slug) {
+  if (visited.has(slug)) return;
+  visited.add(slug);
+  fetch(`/api/apps/${encodeURIComponent(slug)}/visit`, { method: 'POST', keepalive: true }).catch(() => {});
+}
+
 /** Loads a GET endpoint. reload() refreshes while the old data stays on screen. */
 export function useApi(path) {
   const [state, setState] = useState({ path, data: preload[path] ?? null, error: '' });

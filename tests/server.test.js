@@ -10,6 +10,7 @@ import { connect, embeddedPostgres, migrate } from '../server/db.js';
 import { detectType } from '../server/storage.js';
 import { addStarterTools } from '../server/starter.js';
 import { parse } from '../shared/markdown.js';
+import { SORTS, isNew } from '../shared/types.js';
 import { hostAllowed, pickWeighted, youtubeId } from '../server/routes/embed.js';
 
 const PASSWORD = 'test-password-for-ci';
@@ -134,6 +135,39 @@ test('listings without a link are coming soon, and the starter set needs an empt
   const { rows } = await empty.query('SELECT link, category_id FROM apps');
   assert.ok(rows.length > 5 && rows.every((row) => row.link === '' && row.category_id));
   await empty.close();
+});
+
+test('new products and trending ones', async () => {
+  const add = async (name, link) => (await call('POST', '/api/admin/apps', { name, section: 'Website', link })).data;
+  const listed = async (id) => (await call('GET', '/api/apps', null, { as: null })).data.find((app) => app.id === id);
+  const [live, planned] = [await add('Fresh Live', 'https://fresh.example.com'), await add('Fresh Planned', '')];
+  assert.equal(isNew(live), true);
+  assert.equal(isNew(planned), false); // not finished yet
+
+  // Planned for a month, finished today: its 7 days start today.
+  await db.query("UPDATE apps SET created_at = NOW() - INTERVAL '30 days' WHERE id = $1", [planned.id]);
+  await call('PUT', `/api/admin/apps/${planned.id}`, { link: 'https://planned.example.com' });
+  assert.equal(isNew(await listed(planned.id)), true);
+
+  // Later edits do not make an old product new again.
+  await db.query("UPDATE apps SET released_at = NOW() - INTERVAL '8 days' WHERE id = $1", [live.id]);
+  await call('PUT', `/api/admin/apps/${live.id}`, { description: 'Changed' });
+  assert.equal(isNew(await listed(live.id)), false);
+
+  assert.equal((await listed(live.id)).trendRank, null);
+  const visit = (slug) => call('POST', `/api/apps/${slug}/visit`, null, { as: null });
+  for (const slug of [live.appSlug, live.appSlug, planned.appSlug, 'does-not-exist']) assert.equal((await visit(slug)).status, 204);
+  assert.equal((await listed(live.id)).trendRank, 1);
+  assert.equal((await listed(planned.id)).trendRank, 2);
+  // Visits from last week no longer count.
+  await db.query('UPDATE app_stats SET day = CURRENT_DATE - 7 WHERE app_id = $1', [live.id]);
+  assert.equal((await listed(live.id)).trendRank, null);
+
+  const apps = [await listed(live.id), await listed(planned.id)];
+  assert.deepEqual([...apps].sort(SORTS.new).map((app) => app.id), [planned.id, live.id]);
+  assert.deepEqual([...apps].sort(SORTS.trending).map((app) => app.id), [planned.id, live.id]);
+  assert.deepEqual([...apps].sort(SORTS.name).map((app) => app.name), ['Fresh Live', 'Fresh Planned']);
+  for (const { id } of apps) await call('DELETE', `/api/admin/apps/${id}`);
 });
 
 test('page content: edit, reject unsafe input, show in the page, restore', async () => {

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Plus } from 'lucide-react';
 import AppIcon from '../../../common/components/AppIcon';
 import Rich from '../../../common/components/Rich';
+import NewBadge from '../NewBadge';
 import ToolRow from '../ToolRow';
 import { useContent } from '../../../common/context/useContent';
 import { isComingSoon } from '../../../../shared/types';
@@ -43,23 +44,26 @@ export default function PhoneScreen({ type, apps, t }) {
           )}
         </div>
 
-        <div className={styles.phone} data-pointing={pointedId !== null || undefined}>
-          <ul>
-            {apps.slice(0, MAX_ICONS).map((app) => (
-              <li key={app.id} data-soon={isComingSoon(app) || undefined} data-pointed={app.id === pointedId || undefined}>
-                <Link to={`/app/${app.appSlug}`}>
-                  <span><AppIcon icon={app.icon} size={26} /></span>
-                  {app.name}
+        <div className={styles.scene}>
+          <div className={styles.phone} data-pointing={pointedId !== null || undefined}>
+            <ul>
+              {apps.slice(0, MAX_ICONS).map((app) => (
+                <li key={app.id} data-soon={isComingSoon(app) || undefined} data-pointed={app.id === pointedId || undefined}>
+                  <Link to={`/app/${app.appSlug}`}>
+                    <span><AppIcon icon={app.icon} size={26} /></span>
+                    <NewBadge app={app} />
+                    {app.name}
+                  </Link>
+                </li>
+              ))}
+              <li>
+                <Link to="/request" className={styles.idea}>
+                  <span><Plus size={26} /></span>
+                  {words.idea}
                 </Link>
               </li>
-            ))}
-            <li>
-              <Link to="/request" className={styles.idea}>
-                <span><Plus size={26} /></span>
-                {words.idea}
-              </Link>
-            </li>
-          </ul>
+            </ul>
+          </div>
         </div>
       </div>
     </section>

@@ -1,21 +1,26 @@
 .section {
   scroll-margin-top: 84px;
-  padding-bottom: 104px;
+  padding-bottom: 144px;
 }
 
 .stage {
   display: grid;
-  grid-template-columns: 1.15fr 1fr;
-  gap: 48px;
-  padding: 0 52px;
+  grid-template-columns: 1fr 1.05fr;
+  gap: 72px;
+  align-items: center;
+}
+
+.scene {
+  display: grid;
+  justify-items: center;
+  padding: 56px 24px 0;
   overflow: hidden;
-  background: var(--hex);
-  border-radius: 28px;
+  background: var(--light), var(--surface-sunken);
+  border-radius: 24px;
 }
 
 .text {
-  align-self: center;
-  padding: 52px 0;
+  min-width: 0;
 }
 
 .text > p {
@@ -24,13 +29,8 @@
   color: var(--text-muted);
 }
 
-.list a {
-  --hex: var(--surface);
-}
-
 .text > p a, .all {
   font-weight: 600;
-  color: var(--hex-icon);
 }
 
 .list {
@@ -43,17 +43,14 @@
 }
 
 .phone {
-  align-self: end;
-  justify-self: center;
-  width: 290px;
-  height: 440px;
-  margin-top: 52px;
+  width: 300px;
+  height: 480px;
   padding: 44px 20px 0;
   background: var(--surface);
-  border: 9px solid #17211b;
+  border: 10px solid #0c0e14;
   border-bottom: none;
   border-radius: 46px 46px 0 0;
-  box-shadow: 0 0 50px rgba(19, 115, 51, 0.16);
+  box-shadow: 0 0 0 1.5px #8d929d, 0 0 60px rgba(12, 14, 20, 0.22);
   position: relative;
 }
 
@@ -66,7 +63,7 @@
   width: 12px;
   height: 12px;
   margin-left: -6px;
-  background: #17211b;
+  background: #0c0e14;
   border-radius: 50%;
 }
 
@@ -77,12 +74,20 @@
   list-style: none;
 }
 
+.phone a > b {
+  top: -7px;
+  right: auto;
+  left: calc(50% + 8px);
+}
+
 .phone a {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 7px;
   font-size: 0.8125rem;
+  font-weight: 550;
   line-height: 1.25;
   text-align: center;
   color: var(--text);
@@ -102,8 +107,7 @@
 
 /* Planned apps look like an icon that is still installing. */
 .phone [data-soon] span {
-  color: var(--hex-icon);
-  background: var(--hex);
+  opacity: 0.72;
 }
 
 .phone img {
@@ -131,20 +135,16 @@
 
 @media (max-width: 900px) {
   .section {
-    padding-bottom: 64px;
+    padding-bottom: 88px;
   }
 
   .stage {
-    gap: 24px;
-    padding: 0 28px;
-  }
-
-  .text {
-    padding: 36px 0;
+    grid-template-columns: 1fr 1fr;
+    gap: 32px;
   }
 
   .phone {
-    margin-top: 36px;
+    width: 280px;
   }
 }
 
@@ -152,13 +152,7 @@
 @media (max-width: 700px) {
   .stage {
     grid-template-columns: minmax(0, 1fr);
-    gap: 0;
-    padding: 0 20px;
-    text-align: center;
-  }
-
-  .text {
-    padding: 32px 0 0;
+    gap: 24px;
   }
 
   .list {
@@ -170,12 +164,15 @@
   }
 
   .all {
-    padding-top: 12px;
+    padding: 10px 0 0;
+  }
+
+  .scene {
+    padding: 36px 16px 0;
   }
 
   .phone {
     width: min(290px, 100%);
-    height: 350px;
-    margin-top: 26px;
+    height: 360px;
   }
 }

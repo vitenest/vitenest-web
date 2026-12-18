@@ -77,6 +77,7 @@ export const CONTENT = [
     key: 'words', area: 'Whole website', label: 'Buttons and labels', path: '/tools',
     fields: [
       line('idea', 'Label for a visitor’s idea', 'Your idea'),
+      line('new', 'Label on the icon of a new product, for 7 days', 'New', { max: 12 }),
       line('comingSoon', 'Label for an unfinished tool', 'Coming soon'),
       line('wantFirst', 'Button on an unfinished tool', 'I want this first'),
       line('details', 'Button to a tool’s page', 'Details'),
@@ -238,6 +239,10 @@ export const CONTENT = [
       line('placeholder', 'Hint in the search box', 'Search by name or description'),
       line('everything', 'Filter for everything', 'Everything'),
       line('allCategories', 'Filter for all categories', 'All categories'),
+      line('sortFeatured', 'Sort button: normal order', 'Featured', { max: 20 }),
+      line('sortNew', 'Sort button: newest first', 'New', { max: 20 }),
+      line('sortTrending', 'Sort button: most visited this week', 'Trending', { max: 20 }),
+      line('sortName', 'Sort button: by name', 'A to Z', { max: 20 }),
       line('emptyTitle', 'Title when nothing is found', 'Nothing matches'),
       long('emptyText', 'Text when nothing is found', 'Try a shorter search or a different category.'),
       ...searchFields(),
@@ -339,7 +344,7 @@ export const CONTENT = [
       sections([
         ['What you send us', 'When you use the contact, request or newsletter form, we store what you type, including your name and email address if you give them. We use it to answer you and to tell you about new tools if you asked for that.'],
         ['What is collected automatically', 'Our servers may log technical details such as your IP address, browser type and the pages you open. This helps keep the site secure and working.', 'Your choice of light or dark mode is saved in your own browser.'],
-        ['Advertising', 'Our websites and apps are paid for by ads. Ads may come from other companies, such as Google. These companies may use cookies or similar technology to choose ads and to measure them, including ads based on your visits to this and other websites.', 'You can turn off personalised ads from Google in your Google Ads Settings. We also count how often an ad is seen and clicked. Those counts do not identify you.'],
+        ['Advertising', 'Our websites and apps are paid for by ads. Ads may come from other companies, such as Google. These companies may use cookies or similar technology to choose ads and to measure them, including ads based on your visits to this and other websites.', 'You can turn off personalised ads from Google in your Google Ads Settings. We also count how often an ad is seen and clicked, and how often a tool is opened. Those counts do not identify you.'],
         ['Other websites', 'Listings on ViteNest lead to other websites and apps, which may have their own privacy policies. Please read those too.'],
         ['Your choices', `You can ask us to show you, correct or delete the personal data you sent us. ${CONTACT}`],
         ['Children', 'ViteNest is not aimed at children under 13, and we do not knowingly collect their data.'],

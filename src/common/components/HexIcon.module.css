@@ -6,19 +6,38 @@
 }
 
 .hex > svg {
-  color: var(--hex, var(--accent-soft));
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
+  overflow: visible;
+}
+
+.edge, .face {
+  stroke-linejoin: round;
+}
+
+/* The edge is a slightly larger cell behind the face. */
+.edge {
+  fill: var(--border-strong);
+  stroke: var(--border-strong);
+}
+
+.face {
+  fill: var(--surface);
+  stroke: var(--surface);
+  stroke-width: 13;
 }
 
 .icon {
   position: relative;
-  color: var(--hex-icon, var(--accent));
-  transition: transform 0.4s cubic-bezier(0.2, 1.4, 0.4, 1);
   display: grid;
   place-items: center;
+  color: var(--hex-icon, var(--accent));
+}
+
+.icon svg {
+  stroke-width: 1.75;
 }
 
 .hex:has(img) .icon {

@@ -3,6 +3,12 @@
   padding-bottom: 16px;
 }
 
+.header h1 {
+  font-size: clamp(2.125rem, 4.6vw, 3.25rem);
+  font-weight: 640;
+  letter-spacing: -0.042em;
+}
+
 .header p {
   max-width: 60ch;
   margin-top: 8px;

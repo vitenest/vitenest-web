@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Check, ExternalLink, FileText, Plus, X } from 'lucide-react';
 import { legalDocs } from '../../../shared/legal';
@@ -6,12 +6,13 @@ import { productMeta } from '../../../shared/seo';
 import { byImportance, isComingSoon } from '../../../shared/types';
 import AppGrid from '../components/AppGrid';
 import Breadcrumbs from '../components/Breadcrumbs';
+import NewBadge from '../components/NewBadge';
 import Slider from '../components/Slider';
 import HexIcon from '../../common/components/HexIcon';
 import Rich from '../../common/components/Rich';
 import { useContent, useSite, useTypeOf } from '../../common/context/useContent';
 import { useSeo } from '../useSeo';
-import { useApi } from '../../common/api';
+import { countVisit, useApi } from '../../common/api';
 import NotFound from './NotFound';
 import styles from './AppDetail.module.css';
 
@@ -44,6 +45,7 @@ function Product({ app }) {
   const category = categories?.find((c) => c.id === app.categoryId);
   const hasDetails = app.features.length > 0 || app.content || app.faqs.length > 0;
   useSeo(productMeta(site, app, category));
+  useEffect(() => countVisit(app.appSlug), [app.appSlug]);
 
   // The same category first, then the same type.
   const related = (apps ?? [])
@@ -64,7 +66,7 @@ function Product({ app }) {
           ...(category ? [[category.name, `/category/${category.slug}`]] : []),
         ]} />
         <header className={`${styles.header} tone-${type.tone}`}>
-          <HexIcon icon={app.icon} size={88} />
+          <HexIcon icon={app.icon} size={88}><NewBadge app={app} /></HexIcon>
           <div>
             <h1>{app.name}</h1>
             <p>{app.description || type.name}</p>

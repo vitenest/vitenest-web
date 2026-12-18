@@ -12,8 +12,7 @@
     grid-auto-flow: column;
     padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
     background: color-mix(in srgb, var(--surface) 92%, transparent);
-    border-radius: 22px 22px 0 0;
-    box-shadow: 0 -6px 28px rgba(16, 50, 110, 0.14);
+    border-top: 1px solid var(--border);
     backdrop-filter: blur(16px);
   }
 
@@ -38,10 +37,10 @@
   }
 
   .bar .active {
-    color: var(--accent);
+    color: var(--text);
   }
 
   .active span {
-    background: var(--accent-soft);
+    background: var(--surface-sunken);
   }
 }

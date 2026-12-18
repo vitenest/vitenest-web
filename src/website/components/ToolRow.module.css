@@ -9,7 +9,7 @@
 }
 
 .row:hover, .row:focus-visible {
-  background: var(--hex, var(--accent-soft));
+  background: var(--bg);
 }
 
 .text {
@@ -19,7 +19,8 @@
 
 .text strong {
   display: block;
-  font-weight: 600;
+  font-size: 1.0625rem;
+  font-weight: 650;
 }
 
 .text em {
@@ -42,9 +43,9 @@
 
 .arrow {
   flex-shrink: 0;
-  color: var(--hex-icon, var(--accent));
-  opacity: 0;
-  transform: translateX(-8px);
+  color: var(--text-muted);
+  opacity: 0.6;
+  transform: translateX(-4px);
   transition: opacity var(--speed), transform 0.3s cubic-bezier(0.2, 0.9, 0.3, 1);
 }
 

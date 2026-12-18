@@ -136,35 +136,37 @@ export default function Home() {
 
   return (
     <main>
-      <section className={`container ${styles.hero}`}>
-        <div className={styles.heroText}>
-          <h1><span><span>{t.line1}</span></span> <span><span>{t.line2}</span></span></h1>
-          <p>
-            {t.text} {apps && (apps.every(isComingSoon) ? t.soon : t.ready)}
-          </p>
-          <form role="search" className={styles.search} onSubmit={handleSearch}>
-            <Search size={18} aria-hidden="true" />
-            <input name="q" type="search" aria-label="Search tools and apps" placeholder={t.placeholder} />
-            <button className="btn-primary">{t.button}</button>
-          </form>
-        </div>
-        <div>
-          <div className={styles.nest}>{(apps || error) && <Nest apps={apps ?? []} highlight={highlight} />}</div>
-          <nav className={styles.legend} aria-label="What the colors mean">
-            {legend.map(({ kind, label, target, tone }) => (
-              <SmartLink
-                key={kind}
-                to={target}
-                className={tone && `tone-${tone}`}
-                onPointerEnter={() => setHighlight(kind)}
-                onPointerLeave={() => setHighlight()}
-                onFocus={() => setHighlight(kind)}
-                onBlur={() => setHighlight()}
-              >
-                {label}
-              </SmartLink>
-            ))}
-          </nav>
+      <section className={styles.hero}>
+        <div className={`container ${styles.heroGrid}`}>
+          <div className={styles.heroText}>
+            <h1><span><span>{t.line1}</span></span> <span><span>{t.line2}</span></span></h1>
+            <p>
+              {t.text} {apps && (apps.every(isComingSoon) ? t.soon : t.ready)}
+            </p>
+            <form role="search" className={styles.search} onSubmit={handleSearch}>
+              <Search size={18} aria-hidden="true" />
+              <input name="q" type="search" aria-label="Search tools and apps" placeholder={t.placeholder} />
+              <button className="btn-primary">{t.button}</button>
+            </form>
+          </div>
+          <div>
+            <div className={styles.nest}>{(apps || error) && <Nest apps={apps ?? []} highlight={highlight} />}</div>
+            <nav className={styles.legend} aria-label="What the colors mean">
+              {legend.map(({ kind, label, target, tone }) => (
+                <SmartLink
+                  key={kind}
+                  to={target}
+                  className={tone && `tone-${tone}`}
+                  onPointerEnter={() => setHighlight(kind)}
+                  onPointerLeave={() => setHighlight()}
+                  onFocus={() => setHighlight(kind)}
+                  onBlur={() => setHighlight()}
+                >
+                  {label}
+                </SmartLink>
+              ))}
+            </nav>
+          </div>
         </div>
       </section>
 

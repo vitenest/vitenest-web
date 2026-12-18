@@ -2,8 +2,10 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ExternalLink, LockKeyhole } from 'lucide-react';
 import AppIcon from '../../../common/components/AppIcon';
+import NewBadge from '../NewBadge';
 import Slider from '../Slider';
 import HexIcon from '../../../common/components/HexIcon';
+import { countVisit } from '../../../common/api';
 import { useContent } from '../../../common/context/useContent';
 import { isComingSoon } from '../../../../shared/types';
 import styles from './BrowserWindow.module.css';
@@ -28,7 +30,7 @@ export default function BrowserWindow({ type, apps, t }) {
 
   return (
     <section id={type.slug} className={`container ${styles.section} tone-${type.tone}`}>
-      <div className={styles.stage}>
+      <div>
         <header>
           <div>
             <h2 className="section-title">{allPlanned ? t.soonTitle : t.title}</h2>
@@ -57,7 +59,7 @@ export default function BrowserWindow({ type, apps, t }) {
                     {isComingSoon(open) ? (
                       <Link to={`/request?idea=${encodeURIComponent(open.name)}`} className="btn-primary">{words.wantFirst}</Link>
                     ) : (
-                      <a href={open.link} target="_blank" rel="noopener noreferrer" className="btn-primary">
+                      <a href={open.link} target="_blank" rel="noopener noreferrer" className="btn-primary" onClick={() => countVisit(open.appSlug)}>
                         {type.button} <ExternalLink size={16} />
                       </a>
                     )}
@@ -65,6 +67,7 @@ export default function BrowserWindow({ type, apps, t }) {
                   </div>
                 </div>
                 <div className={styles.picture}>
+                  <NewBadge app={open} />
                   {open.images?.[0] ? <img src={open.images[0]} alt="" loading="lazy" /> : <HexIcon icon={open.icon} size={176} />}
                 </div>
               </div>

@@ -21,10 +21,11 @@
   place-items: center;
   width: 36px;
   height: 36px;
-  color: #fff;
-  background: var(--nest);
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
   border-radius: 50%;
-  box-shadow: 0 4px 14px rgba(16, 50, 110, 0.3);
+  box-shadow: 0 4px 14px rgba(12, 14, 20, 0.14);
   opacity: 0;
   visibility: hidden;
   transform: translateY(-50%) scale(0.6);

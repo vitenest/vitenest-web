@@ -3,24 +3,8 @@
   top: 0;
   z-index: 100;
   background: color-mix(in srgb, var(--bg) 94%, transparent);
+  border-bottom: 1px solid var(--border);
   backdrop-filter: blur(14px);
-}
-
-@supports (animation-timeline: scroll()) {
-  .header::after {
-    content: '';
-    position: absolute;
-    inset: auto 0 0;
-    height: 2px;
-    background: var(--nest);
-    transform-origin: left;
-    animation: read linear both;
-    animation-timeline: scroll();
-  }
-}
-
-@keyframes read {
-  from { transform: scaleX(0); }
 }
 
 .bar {
@@ -43,6 +27,7 @@
 
 .link {
   font-size: 0.9375rem;
+  font-weight: 550;
   color: var(--text-muted);
 }
 
@@ -51,7 +36,7 @@
 }
 
 .active {
-  font-weight: 550;
+  font-weight: 650;
 }
 
 .actions {

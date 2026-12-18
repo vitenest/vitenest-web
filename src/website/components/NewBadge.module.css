@@ -1,0 +1,16 @@
+.badge {
+  position: absolute;
+  top: -2px;
+  right: -6px;
+  z-index: 1;
+  padding: 2px 7px;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  color: #fff;
+  background: #1a62db;
+  border-radius: 99px;
+  box-shadow: 0 0 0 2px var(--surface);
+}

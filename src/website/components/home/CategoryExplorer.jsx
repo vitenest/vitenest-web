@@ -68,7 +68,7 @@ export default function CategoryExplorer({ apps, categories }) {
               aria-pressed={group === chosen}
               onClick={() => setChosenId(group.id)}
             >
-              {group.name}
+              <strong>{group.name}</strong>
               <span>{group.apps.length}</span>
             </button>
           ))}

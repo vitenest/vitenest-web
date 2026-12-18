@@ -25,23 +25,64 @@
   color: var(--text-muted);
   background: var(--surface);
   border-radius: 99px;
+  box-shadow: inset 0 0 0 1px var(--border);
   transition: color var(--speed), background var(--speed);
 }
 
 .types a:hover {
-  color: var(--hex-icon, var(--accent));
+  color: var(--text);
 }
 
-.types a[aria-current] {
-  color: var(--hex-icon, var(--on-accent));
-  background: var(--hex, var(--accent));
+.types a[aria-current], .types a[aria-current]:hover {
+  color: var(--on-button);
+  background: var(--button);
+  box-shadow: none;
 }
 
 .filters {
   display: grid;
-  grid-template-columns: 1fr 240px;
+  grid-template-columns: 1fr 220px auto;
   gap: 12px;
   margin-bottom: 36px;
+}
+
+.sorts {
+  display: flex;
+  padding: 4px;
+  background: var(--surface-sunken);
+  border-radius: 12px;
+}
+
+.sorts button {
+  flex: 1 1 auto;
+  padding: 7px 13px;
+  font-size: 0.9375rem;
+  font-weight: 550;
+  white-space: nowrap;
+  color: var(--text-muted);
+  border-radius: 9px;
+  transition: color var(--speed), background var(--speed);
+}
+
+.sorts button:hover {
+  color: var(--text);
+}
+
+.sorts button[aria-pressed='true'] {
+  color: var(--text);
+  background: var(--surface);
+  box-shadow: 0 1px 3px rgba(12, 14, 20, 0.14);
+}
+
+/* The sort buttons get their own line. */
+@media (max-width: 960px) {
+  .filters {
+    grid-template-columns: 1fr 220px;
+  }
+
+  .sorts {
+    grid-column: 1 / -1;
+  }
 }
 
 @media (max-width: 700px) {
@@ -58,5 +99,9 @@
   .filters {
     grid-template-columns: minmax(0, 1fr);
     margin-bottom: 20px;
+  }
+
+  .sorts button {
+    padding: 9px 6px;
   }
 }

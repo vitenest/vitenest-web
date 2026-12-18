@@ -5,20 +5,20 @@
   --nest: #1a6fe8;
   --yolk: #fbbc04;
   --leaf: #34a853;
-  --ink: #17171c;
-  --night: #0b1424;
-  --night-text: #a7b4cb;
+  --ink: #0c0e14;
+  --night: #0c0e14;
+  --night-text: #9a9fab;
 
-  --bg: #eaf1fd;
+  --bg: #f6f7f9;
   --surface: #ffffff;
-  --surface-sunken: #e4ecf9;
-  --text: #17171c;
-  --text-muted: #535b70;
-  --border: #d9e3f3;
-  --border-strong: #b6c3da;
+  --surface-sunken: #eef0f3;
+  --text: #0c0e14;
+  --text-muted: #565b67;
+  --border: #e3e5ea;
+  --border-strong: #c6cad2;
 
-  --accent: #1a6ae0;
-  --accent-hover: #1254b8;
+  --accent: #1a62db;
+  --accent-hover: #0d47a8;
   --accent-soft: #d5e5ff;
   --yolk-soft: #fff0bf;
   --yolk-text: #9a5b00;
@@ -32,8 +32,18 @@
   --success-soft: #e8f6ef;
   --star: #b7791f;
 
-  --shadow: none;
-  --shadow-lifted: 0 10px 28px rgba(23, 23, 28, 0.1);
+  --shadow: 0 1px 2px rgba(12, 14, 20, 0.04);
+  --shadow-lifted: 0 1px 2px rgba(12, 14, 20, 0.05), 0 30px 60px -28px rgba(12, 14, 20, 0.28);
+
+  /* Soft light in the two logo colors, behind the main pictures */
+  --light:
+    radial-gradient(ellipse 46% 52% at 30% 36%, rgba(66, 133, 244, 0.5), rgba(66, 133, 244, 0.14) 52%, transparent),
+    radial-gradient(ellipse 42% 48% at 74% 34%, rgba(251, 188, 4, 0.52), rgba(251, 188, 4, 0.14) 52%, transparent),
+    radial-gradient(ellipse 48% 44% at 56% 72%, rgba(66, 133, 244, 0.36), rgba(66, 133, 244, 0.1) 52%, transparent);
+
+  --button: var(--ink);
+  --button-hover: #2b2f3a;
+  --on-button: #ffffff;
 
   --radius: 14px;
   --radius-small: 9px;
@@ -48,13 +58,13 @@ html {
 html.dark {
   color-scheme: dark;
 
-  --bg: #111114;
-  --surface: #18181c;
-  --surface-sunken: #1d1d22;
-  --text: #f1f1f4;
-  --text-muted: #a2a3ae;
-  --border: #2a2a31;
-  --border-strong: #44444e;
+  --bg: #0c0d10;
+  --surface: #15171b;
+  --surface-sunken: #1d1f25;
+  --text: #f3f4f6;
+  --text-muted: #a0a5b0;
+  --border: #272a31;
+  --border-strong: #434752;
 
   --accent: #8ab8ff;
   --accent-hover: #b3d0ff;
@@ -63,7 +73,11 @@ html.dark {
   --yolk-text: #fdd663;
   --leaf-soft: #15301f;
   --leaf-text: #81d69a;
-  --on-accent: #17171c;
+  --on-accent: #0c0e14;
+
+  --button: #f3f4f6;
+  --button-hover: #ffffff;
+  --on-button: #0c0e14;
 
   --danger: #ff8b8b;
   --danger-soft: #351d20;
@@ -71,7 +85,8 @@ html.dark {
   --success-soft: #16302a;
   --star: #e5b04a;
 
-  --shadow-lifted: 0 10px 28px rgba(0, 0, 0, 0.4);
+  --shadow: 0 10px 28px -14px rgba(0, 0, 0, 0.6);
+  --shadow-lifted: 0 22px 44px -18px rgba(0, 0, 0, 0.8);
 }
 
 * {
@@ -104,7 +119,7 @@ h1, h2, h3, h4 {
 
 h1 { font-size: clamp(1.75rem, 3.4vw, 2.25rem); letter-spacing: -0.02em; }
 h2 { font-size: 1.375rem; letter-spacing: -0.012em; }
-.section-title { font-size: clamp(1.65rem, 3.2vw, 2.375rem); font-weight: 600; letter-spacing: -0.025em; }
+.section-title { font-size: clamp(1.75rem, 3.3vw, 2.625rem); font-weight: 620; line-height: 1.1; letter-spacing: -0.036em; }
 h3 { font-size: 1.0625rem; letter-spacing: -0.005em; }
 
 a {
@@ -153,6 +168,14 @@ button:disabled {
   outline-offset: -1px;
 }
 
+/* Our own arrow, as far from the edge as the text. */
+:where(select:not([multiple])) {
+  padding-right: 40px;
+  text-overflow: ellipsis;
+  appearance: none;
+  background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237a808c' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 13px center / 17px;
+}
+
 input[type='checkbox'], input[type='radio'] {
   width: 18px;
   height: 18px;
@@ -171,9 +194,9 @@ textarea {
 
 /* ── Shared building blocks ─────────────────────────────── */
 
-/* Every product type has a color: a soft background, readable text, a solid fill and a nest tile. */
-.tone-blue { --hex: var(--accent-soft); --hex-icon: var(--accent); --solid: #1a6fe8; --tile: #e0ecff; --tile-icon: #1558bd; }
-.tone-green { --hex: var(--leaf-soft); --hex-icon: var(--leaf-text); --solid: #34a853; --tile: #dcf5e3; --tile-icon: #14783a; }
+/* Every product type has a color: a soft background, readable text, a solid fill, and a nest tile. */
+.tone-blue { --hex: var(--accent-soft); --hex-icon: var(--accent); --solid: #1a6fe8; --tile: #cfe1ff; --tile-icon: #0f4fc0; }
+.tone-green { --hex: var(--leaf-soft); --hex-icon: var(--leaf-text); --solid: #34a853; --tile: #bff0d0; --tile-icon: #08713a; }
 .tone-purple { --hex: #e4d9ff; --hex-icon: #6840c4; --solid: #7c4ddb; --tile: #eae0ff; --tile-icon: #5f35bd; }
 .tone-teal { --hex: #c9ecec; --hex-icon: #0b6b70; --solid: #0f8f95; --tile: #d3f3f3; --tile-icon: #0a686d; }
 .tone-red { --hex: #ffdad6; --hex-icon: #b3291e; --solid: #d6402f; --tile: #ffe1dd; --tile-icon: #ad2a1d; }
@@ -355,11 +378,11 @@ textarea {
 }
 
 .btn-primary, .btn-primary:hover {
-  color: var(--on-accent);
+  color: var(--on-button);
+  background: var(--button);
 }
 
-.btn-primary { background: var(--accent); }
-.btn-primary:hover { background: var(--accent-hover); }
+.btn-primary:hover { background: var(--button-hover); }
 
 .btn-secondary {
   color: var(--text);
@@ -368,8 +391,8 @@ textarea {
 }
 
 .btn-secondary:hover {
-  color: var(--accent);
-  border-color: var(--accent);
+  color: var(--text);
+  border-color: var(--text);
 }
 
 .notice {

@@ -50,9 +50,9 @@ export async function addStarterTools(db, linkFor = () => '') {
       const category = categories.get(categoryName);
       const slug = slugify(name);
       await tx.query(
-        `INSERT INTO apps (id, name, description, section, category_id, is_featured, link, icon, app_slug)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
-        [crypto.randomUUID(), name, description, category.section, category.id, isFeatured, linkFor(slug), icon, slug],
+        `INSERT INTO apps (id, name, description, section, category_id, is_featured, link, icon, app_slug, released_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+        [crypto.randomUUID(), name, description, category.section, category.id, isFeatured, linkFor(slug), icon, slug, linkFor(slug) ? new Date() : null],
       );
     }
   });

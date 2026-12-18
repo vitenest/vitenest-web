@@ -11,6 +11,7 @@ const db = await embeddedPostgres();
 await migrate(db);
 await syncBuiltinAdmin(db, config);
 await addStarterTools(db, (slug) => `https://${slug}.example.com`);
+await db.query("UPDATE apps SET released_at = NOW() - INTERVAL '30 days' WHERE app_slug NOT IN ('qr-maker', 'flashcards')");
 
 createApp({ db, config }).listen(config.port, 'localhost', () => {
   console.log(`Demo with sample tools: http://localhost:${config.port}`);

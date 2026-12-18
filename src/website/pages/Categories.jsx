@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { textMeta } from '../../../shared/seo';
+import HexIcon from '../../common/components/HexIcon';
 import Page from '../components/Page';
 import { useContent, useSite } from '../../common/context/useContent';
 import { useApi } from '../../common/api';
@@ -28,12 +29,16 @@ export default function Categories() {
         const group = categories?.filter((category) => category.section === type.key) ?? [];
         return group.length > 0 && (
           <section key={type.key} className={styles.group}>
-            <h2><Link to={`/tools/${type.slug}`} className={`tone-${type.tone}`}>{type.plural}</Link></h2>
+            <h2><Link to={`/tools/${type.slug}`}>{type.plural}</Link></h2>
             <div className={styles.grid}>
               {group.map((category) => (
-                <Link key={category.id} to={`/category/${category.slug}`} className={styles.category}>
-                  <h3>{category.name}</h3>
-                  <span>{count(category)}</span>
+                <Link key={category.id} to={`/category/${category.slug}`} className={`${styles.category} tone-${type.tone}`}>
+                  <div>
+                    <h3>{category.name}</h3>
+                    <p>{count(category)}</p>
+                  </div>
+                  {apps?.filter((app) => app.categoryId === category.id).slice(0, 3)
+                    .map((app) => <HexIcon key={app.id} icon={app.icon} size={46} />)}
                 </Link>
               ))}
             </div>

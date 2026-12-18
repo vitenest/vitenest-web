@@ -29,31 +29,30 @@
 }
 
 .empty {
-  color: rgba(255, 255, 255, calc(0.4 + var(--near) * 0.6));
+  color: color-mix(in srgb, var(--text-muted) calc(34% + var(--near) * 60%), transparent);
 }
 
+/* Frosted glass: the light behind the nest shines through. */
 .empty > path {
-  fill: color-mix(in oklab, #2f7ff0, #85b6ff calc(var(--near) * 75%));
-  stroke: color-mix(in oklab, #2f7ff0, #85b6ff calc(var(--near) * 75%));
+  fill: var(--surface);
+  stroke: var(--surface);
+  opacity: calc(0.5 + var(--near) * 0.4);
 }
 
-/* A wave of light passes through the empty cells from the centre. */
 .empty > .ripple {
-  fill: #9cc5ff;
-  stroke: #9cc5ff;
   opacity: 0;
   animation: ripple 5s ease-in-out infinite;
 }
 
 @keyframes ripple {
   0%, 34%, 100% { opacity: 0; }
-  14% { opacity: 0.55; }
+  14% { opacity: 0.5; }
 }
 
 .routes path {
   fill: none;
-  stroke: #fff;
-  stroke-width: 4;
+  stroke: var(--accent);
+  stroke-width: 3;
   stroke-linecap: round;
   stroke-dasharray: 0.14 2;
   stroke-dashoffset: 0.15;
@@ -66,23 +65,37 @@
 }
 
 .tile {
-  color: var(--tile-icon);
+  color: var(--hex-icon);
   outline: none;
   transition: opacity 0.25s;
 }
 
-.tile > path {
-  fill: var(--tile);
-  stroke: var(--tile);
+.top { stop-color: var(--cell-top, var(--surface)); }
+.bottom { stop-color: var(--cell-bottom); }
+
+.nest {
+  --cell-bottom: color-mix(in srgb, var(--text) 5%, var(--surface));
+}
+
+.face {
+  fill: url(#nest-face);
+  stroke: url(#nest-face);
+}
+
+.tile > .edge {
+  fill: var(--border-strong);
+  stroke: var(--border-strong);
+  stroke-width: 14.5;
+  filter: drop-shadow(0 16px 16px rgba(12, 14, 20, 0.13));
 }
 
 .tile > g, .image {
   transition: scale 0.35s cubic-bezier(0.2, 1.5, 0.4, 1);
 }
 
-.tile:hover > path, .tile:focus-visible > path {
-  fill: #fff;
-  stroke: #fff;
+.tile:hover > .face, .tile:focus-visible > .face {
+  fill: var(--surface);
+  stroke: var(--surface);
 }
 
 .tile:hover > g, .tile:focus-visible > g {
@@ -94,12 +107,44 @@
 }
 
 .idea {
-  --tile: var(--yolk);
-  --tile-icon: var(--ink);
+  color: var(--ink);
+}
+
+.idea > .face, .idea:hover > .face, .idea:focus-visible > .face {
+  fill: var(--yolk);
+  stroke: var(--yolk);
+}
+
+.idea > .edge {
+  fill: #e0a500;
+  stroke: #e0a500;
 }
 
 .image {
   clip-path: inset(0 round 14px);
+}
+
+.badge {
+  pointer-events: none;
+  animation: appear 0.4s 0.9s both;
+}
+
+@keyframes appear {
+  from { opacity: 0; }
+}
+
+.badge span {
+  display: inline-block;
+  margin: 3px;
+  padding: 2px 11px;
+  font-family: var(--font-sans);
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+  color: #fff;
+  background: #1a62db;
+  border-radius: 99px;
 }
 
 .label {

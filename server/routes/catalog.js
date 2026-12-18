@@ -1,11 +1,10 @@
 import crypto from 'node:crypto';
 import { Router } from 'express';
+import { rateLimit } from 'express-rate-limit';
 import { DISPLAYS, SCHEMA_TYPES, TONES } from '../../shared/types.js';
 import { freeSlug } from '../db.js';
 import { addStarterTools } from '../starter.js';
 import { HttpError, bad, httpUrl, imageUrl, oneOf, slugify, text } from '../validate.js';
-
-
 
 const toSeo = (row) => ({
   metaTitle: row.meta_title,
@@ -62,6 +61,8 @@ const toApp = (row) => ({
   appSlug: row.app_slug,
   images: row.images || [],
   createdAt: row.created_at,
+  releasedAt: row.released_at,
+  trendRank: row.trend_rank ?? null,
   updatedAt: row.updated_at,
   isNoindex: row.is_noindex,
 });
@@ -82,7 +83,11 @@ const toFullApp = (row) => ({
 
 // Long texts are left out of the list. getApp has them.
 const LIST_COLUMNS = `id, name, description, section, category_id, is_featured, link, icon, app_slug, images,
-  created_at, updated_at, is_noindex`;
+  created_at, released_at, updated_at, is_noindex`;
+
+// Places by visits in the last 7 days. The numbers themselves stay private.
+const TREND = `SELECT app_id, (RANK() OVER (ORDER BY SUM(visits) DESC))::int AS trend_rank
+  FROM app_stats WHERE day > CURRENT_DATE - 7 GROUP BY app_id`;
 
 export async function listTypes(db) {
   const { rows } = await db.query('SELECT * FROM product_types ORDER BY position, name');
@@ -95,7 +100,9 @@ export async function listCategories(db) {
 }
 
 export async function listApps(db) {
-  const { rows } = await db.query(`SELECT ${LIST_COLUMNS} FROM apps ORDER BY created_at DESC, name`);
+  const { rows } = await db.query(
+    `SELECT ${LIST_COLUMNS}, trend_rank FROM apps LEFT JOIN (${TREND}) AS trend ON app_id = id ORDER BY created_at DESC, name`,
+  );
   return rows.map(toApp);
 }
 
@@ -113,6 +120,14 @@ export function publicCatalog(db) {
     const app = await getApp(db, req.params.slug);
     if (!app) throw new HttpError(404, 'App not found');
     res.json(app);
+  });
+  router.post('/apps/:slug/visit', rateLimit({ windowMs: 60_000, limit: 60, message: { error: 'Too many requests' } }), async (req, res) => {
+    await db.query(
+      `INSERT INTO app_stats (app_id, visits) SELECT id, 1 FROM apps WHERE app_slug = $1
+       ON CONFLICT (app_id, day) DO UPDATE SET visits = app_stats.visits + 1`,
+      [req.params.slug],
+    );
+    res.status(204).end();
   });
   return router;
 }
@@ -291,7 +306,7 @@ export function adminCatalog(db) {
     const app = await readApp(db, req.body);
     const id = crypto.randomUUID();
     app.app_slug = await freeSlug(db, 'apps', app.app_slug, id);
-    const { rows } = await insert(db, 'apps', { id, ...app });
+    const { rows } = await insert(db, 'apps', { id, ...app, released_at: app.link ? new Date() : null });
     res.status(201).json(toFullApp(rows[0]));
   });
 
@@ -301,7 +316,8 @@ export function adminCatalog(db) {
     if (!existing.rows[0]) throw new HttpError(404, 'App not found');
     const app = await readApp(db, { ...toFullApp(existing.rows[0]), ...req.body });
     app.app_slug = await freeSlug(db, 'apps', app.app_slug, req.params.id);
-    const { rows } = await update(db, 'apps', 'id', req.params.id, { ...app, updated_at: new Date() });
+    const released_at = existing.rows[0].released_at ?? (app.link ? new Date() : null);
+    const { rows } = await update(db, 'apps', 'id', req.params.id, { ...app, released_at, updated_at: new Date() });
     res.json(toFullApp(rows[0]));
   });
 

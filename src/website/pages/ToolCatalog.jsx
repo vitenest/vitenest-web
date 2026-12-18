@@ -1,6 +1,6 @@
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { categoryMeta, textMeta, typeMeta } from '../../../shared/seo';
-import { byImportance, typeOf } from '../../../shared/types';
+import { SORTS, byImportance, typeOf } from '../../../shared/types';
 import AppGrid from '../components/AppGrid';
 import Page from '../components/Page';
 import Slider from '../components/Slider';
@@ -9,6 +9,8 @@ import { useContent, useSite } from '../../common/context/useContent';
 import { useApi } from '../../common/api';
 import NotFound from './NotFound';
 import styles from './ToolCatalog.module.css';
+
+const SORT_LABELS = [['featured', 'sortFeatured'], ['new', 'sortNew'], ['trending', 'sortTrending'], ['name', 'sortName']];
 
 /** All tools, the tools of one type (/tools/websites) or those of one category (/category/pdf). */
 export default function ToolCatalog() {
@@ -21,7 +23,13 @@ export default function ToolCatalog() {
   const { data: categories, error: categoryError } = useApi('/api/categories');
 
   const query = params.get('q') ?? '';
-  const search = query && `?q=${encodeURIComponent(query)}`;
+  const sort = Object.hasOwn(SORTS, params.get('sort') ?? '') ? params.get('sort') : 'featured';
+  // What was searched and how it is sorted stays when the type or category changes.
+  const paramsWith = (changes) => {
+    const next = { q: query, sort, ...changes };
+    return new URLSearchParams(Object.entries(next).filter(([, value]) => value && value !== 'featured'));
+  };
+  const search = paramsWith({}).size ? `?${paramsWith({})}` : '';
 
   // Addresses from before types and categories had their own pages.
   const oldType = site.types.find((type) => type.key === params.get('section'));
@@ -37,7 +45,7 @@ export default function ToolCatalog() {
   const pool = [...(apps ?? [])].sort(byImportance)
     .filter((app) => (!type || app.section === type.key) && (!category || app.categoryId === category.id));
   const needle = query.trim().toLowerCase();
-  const visible = pool.filter((app) => !needle || `${app.name} ${app.description}`.toLowerCase().includes(needle));
+  const visible = pool.filter((app) => !needle || `${app.name} ${app.description}`.toLowerCase().includes(needle)).sort(SORTS[sort]);
 
   const options = { noindex: Boolean(query) || (apps && !pool.length && Boolean(type)) };
   const listed = pool.filter((app) => !app.isNoindex);
@@ -71,7 +79,7 @@ export default function ToolCatalog() {
           aria-label="Search tools and apps"
           placeholder={t.placeholder}
           value={query}
-          onChange={(e) => setParams(e.target.value ? { q: e.target.value } : {}, { replace: true })}
+          onChange={(e) => setParams(paramsWith({ q: e.target.value }), { replace: true })}
         />
         <select
           aria-label="Category"
@@ -88,6 +96,13 @@ export default function ToolCatalog() {
             </optgroup>
           ))}
         </select>
+        <div className={styles.sorts} role="group" aria-label="Sort by">
+          {SORT_LABELS.map(([key, label]) => (
+            <button key={key} aria-pressed={key === sort} onClick={() => setParams(paramsWith({ sort: key }), { replace: true, preventScrollReset: true })}>
+              {t[label]}
+            </button>
+          ))}
+        </div>
       </div>
 
       {isLoading && <p className="notice">Loading tools…</p>}

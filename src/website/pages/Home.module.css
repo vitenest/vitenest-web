@@ -1,17 +1,21 @@
 .hero {
+  overflow: hidden;
+}
+
+.heroGrid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
-  gap: 64px;
+  gap: 40px;
   align-items: center;
-  padding-top: 20px;
-  padding-bottom: 88px;
+  padding-top: 48px;
+  padding-bottom: 112px;
 }
 
 .hero h1 {
-  font-size: clamp(2.125rem, 4vw, 3rem);
-  font-weight: 600;
-  line-height: 1.12;
-  letter-spacing: -0.028em;
+  font-size: clamp(2.5rem, 5vw, 3.875rem);
+  font-weight: 640;
+  line-height: 1.04;
+  letter-spacing: -0.045em;
 }
 
 /* Each line rises into place. */
@@ -36,25 +40,33 @@
 }
 
 .heroText > p {
-  max-width: 42ch;
-  margin: 16px 0 28px;
-  font-size: 1.0625rem;
+  max-width: 40ch;
+  margin: 22px 0 34px;
+  font-size: 1.1875rem;
+  line-height: 1.5;
   color: var(--text-muted);
 }
 
-/* The one colorful surface on the site. */
 .nest {
+  position: relative;
   display: grid;
   place-items: center;
-  height: 500px;
-  overflow: hidden;
-  background: radial-gradient(circle at 50% 45%, #2b80f5, var(--nest) 62%);
-  border-radius: 24px;
+  min-height: 500px;
+}
+
+/* The light that shines through the cells */
+.nest::before {
+  content: '';
+  position: absolute;
+  inset: -4%;
+  background: var(--light);
+  filter: blur(24px);
 }
 
 .nest > svg {
-  width: 116%;
-  margin: 0 -8%;
+  position: relative;
+  width: 108%;
+  margin: 0 -4%;
 }
 
 .legend {
@@ -73,12 +85,11 @@
   font-size: 0.9375rem;
   color: var(--text-muted);
   border-radius: 99px;
-  transition: background var(--speed), color var(--speed);
+  transition: color var(--speed);
 }
 
 .legend a:hover {
   color: var(--text);
-  background: var(--surface-sunken);
 }
 
 .legend a::before {
@@ -92,17 +103,17 @@
 .search {
   display: flex;
   align-items: center;
-  max-width: 440px;
-  padding: 5px 5px 5px 14px;
+  max-width: 470px;
+  padding: 6px 6px 6px 18px;
   color: var(--text-muted);
   background: var(--surface);
   border: 1px solid var(--border-strong);
-  border-radius: 13px;
+  border-radius: 14px;
+  box-shadow: var(--shadow-lifted);
 }
 
 .search:focus-within {
-  border-color: var(--accent);
-  outline: 3px solid var(--accent-soft);
+  border-color: var(--text);
 }
 
 .search svg {
@@ -111,7 +122,7 @@
 
 .search input {
   min-width: 0;
-  padding: 8px 12px;
+  padding: 10px 12px;
   background: none;
   border: none;
 }
@@ -120,13 +131,13 @@
   outline: none;
 }
 
-.search button {
-  padding: 8px 16px;
-  font-size: 0.9375rem;
+.search button, .search button:hover {
+  padding: 10px 22px;
+  border-radius: 9px;
 }
 
 .section {
-  padding-bottom: 88px;
+  padding-bottom: 128px;
 }
 
 .heading {
@@ -145,7 +156,7 @@
 .columns {
   display: grid;
   grid-template-columns: 1.5fr 1fr;
-  gap: 48px;
+  gap: 80px;
   align-items: start;
 }
 
@@ -154,10 +165,11 @@
 }
 
 .faq {
-  margin-top: 10px;
-  padding: 0 20px;
-  background: var(--surface);
-  border-radius: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.faq:last-of-type {
+  border-bottom: 1px solid var(--border);
 }
 
 .faq summary {
@@ -165,8 +177,9 @@
   align-items: center;
   justify-content: space-between;
   gap: 20px;
-  padding: 16px 0;
-  font-weight: 550;
+  padding: 19px 0;
+  font-size: 1.0625rem;
+  font-weight: 600;
   list-style: none;
   cursor: pointer;
 }
@@ -194,6 +207,7 @@
 .newsletter {
   padding: 32px;
   background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 24px;
 }
 
@@ -202,29 +216,16 @@
   color: var(--text-muted);
 }
 
-/* On tablets and phones the whole top of the page is one blue surface. */
 @media (max-width: 900px) {
-  .hero {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
-    gap: 28px;
-    width: calc(100% - 24px);
-    margin-top: 4px;
-    margin-bottom: 64px;
-    padding: 36px 32px;
-    overflow: hidden;
-    color: #fff;
-    background: linear-gradient(165deg, #0f55c4, var(--nest) 55%, #2b80f5);
-    border-radius: 32px;
+  .heroGrid {
+    gap: 16px;
+    padding-top: 28px;
+    padding-bottom: 72px;
   }
 
   .heroText > p {
-    color: #fff;
-  }
-
-  .search {
-    color: #535b70;
-    background: #fff;
-    border-color: transparent;
+    margin: 16px 0 26px;
+    font-size: 1.0625rem;
   }
 
   /* The field needs the room more than the icon. */
@@ -233,44 +234,24 @@
   }
 
   .search input {
-    padding-inline: 4px;
-    color: var(--ink);
-  }
-
-  .search input::placeholder {
-    color: #535b70;
+    padding-inline: 2px;
   }
 
   .search button, .search button:hover {
-    color: var(--ink);
-    background: var(--yolk);
+    padding-inline: 17px;
   }
 
   .nest {
-    height: auto;
-    overflow: visible;
-    background: none;
-    border-radius: 0;
+    min-height: 0;
   }
 
   .nest > svg {
-    width: 124%;
-    margin: -4% -12%;
-  }
-
-  .legend a, .legend a:hover {
-    padding: 6px 13px;
-    color: #fff;
-    background: rgba(9, 42, 102, 0.34);
-  }
-
-  /* The same colors as the cells above. */
-  .legend a::before {
-    background: var(--tile, var(--yolk));
+    width: 122%;
+    margin: 0 -11%;
   }
 
   .section {
-    padding-bottom: 64px;
+    padding-bottom: 80px;
   }
 
   .columns {
@@ -280,18 +261,16 @@
 }
 
 @media (max-width: 700px) {
-  .hero {
+  .heroGrid {
     grid-template-columns: minmax(0, 1fr);
     gap: 12px;
-    margin-bottom: 56px;
-    padding: 36px 20px 24px;
+    padding-top: 36px;
+    padding-bottom: 64px;
     text-align: center;
-    background: linear-gradient(175deg, #0f55c4, var(--nest) 45%, #2b80f5);
   }
 
   .hero h1 {
-    font-size: clamp(2.125rem, 10.5vw, 2.875rem);
-    font-weight: 700;
+    font-size: clamp(2.25rem, 11vw, 3rem);
   }
 
   .heroText > p {
@@ -300,16 +279,6 @@
 
   .search {
     max-width: none;
-    padding: 6px 6px 6px 16px;
-    border-radius: 18px;
-  }
-
-  .search button {
-    border-radius: 13px;
-  }
-
-  .nest > svg {
-    margin-top: 3%;
   }
 
   .newsletter {

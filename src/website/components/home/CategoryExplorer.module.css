@@ -1,5 +1,5 @@
 .section {
-  padding-bottom: 104px;
+  padding-bottom: 128px;
 }
 
 .section header p {
@@ -10,42 +10,44 @@
 
 .explorer {
   display: grid;
-  grid-template-columns: 1fr 1.6fr;
-  gap: 8px;
-  margin-top: 32px;
+  grid-template-columns: 1fr 1.5fr;
+  gap: 56px;
+  margin-top: 40px;
 }
 
 .list {
   display: flex;
   flex-direction: column;
-  gap: 4px;
 }
 
 .list button {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 16px 20px;
-  font-size: 1.125rem;
-  font-weight: 550;
+  align-items: baseline;
+  gap: 14px;
+  padding: 17px 0;
   text-align: left;
   color: var(--text-muted);
-  border-radius: 16px;
-  transition: color var(--speed), background var(--speed);
+  border-bottom: 1px solid var(--border);
+  transition: color var(--speed);
+}
+
+.list strong {
+  flex: 1;
+  font-size: 1.375rem;
+  font-weight: 550;
+  letter-spacing: -0.02em;
 }
 
 .list button:hover {
   color: var(--text);
-  background: var(--surface-sunken);
 }
 
 .list button[aria-pressed='true'] {
-  color: var(--hex-icon, var(--accent));
-  background: var(--hex, var(--accent-soft));
+  color: var(--text);
+  border-color: var(--text);
 }
 
-.list span {
+.list button > span:last-child {
   font-size: 0.9375rem;
   font-variant-numeric: tabular-nums;
 }
@@ -53,10 +55,11 @@
 .panel {
   display: flex;
   flex-direction: column;
-  min-height: 392px;
-  padding: 20px 20px 0;
+  min-height: 372px;
+  padding: 22px 22px 0;
   overflow: hidden;
   background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 20px;
   animation: swap 0.35s cubic-bezier(0.2, 0.9, 0.3, 1);
 }
@@ -72,13 +75,13 @@
   gap: 8px 20px;
   padding: 4px 12px 10px;
   font-size: 0.9375rem;
-  color: var(--hex-icon, var(--accent));
+  color: var(--text-muted);
 }
 
 .top a {
   flex-shrink: 0;
   font-weight: 600;
-  color: inherit;
+  color: var(--text);
 }
 
 .top a:hover {
@@ -147,7 +150,11 @@
 
 @media (max-width: 900px) {
   .section {
-    padding-bottom: 64px;
+    padding-bottom: 80px;
+  }
+
+  .explorer {
+    gap: 32px;
   }
 }
 
@@ -162,31 +169,38 @@
   .list {
     flex-direction: row;
     gap: 8px;
-    padding: 4px 18px;
+    padding: 4px 18px 10px;
   }
 
   .slider {
     margin: 0 -18px;
   }
 
+  .list strong {
+    font-size: 1rem;
+    letter-spacing: 0;
+  }
+
   .list button {
     flex-shrink: 0;
     gap: 8px;
     padding: 11px 17px;
-    font-size: 1rem;
+    white-space: nowrap;
     background: var(--surface);
+    border: 1px solid var(--border);
     border-radius: 99px;
   }
 
   .list button[aria-pressed='true'] {
-    color: #fff;
-    background: var(--tile-icon, var(--nest));
+    color: var(--on-button);
+    background: var(--button);
+    border-color: var(--button);
   }
 
   .panel {
     min-height: 0;
     padding: 18px 10px 6px;
-    border-radius: 24px;
+
   }
 
   .top {

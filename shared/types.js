@@ -46,5 +46,21 @@ export const isComingSoon = (app) => !app.link;
 /** "Websites" inside a sentence is "websites", but names such as "iOS apps" stay as they are. */
 export const inSentence = (name) => (name.includes(' ') ? name : name.toLowerCase());
 
+const NEW_FOR = 7 * 24 * 60 * 60 * 1000;
+
+/** A product is new for 7 days after it was added with a link, or got its link. */
+export const isNew = (app) => !isComingSoon(app) && Date.now() - new Date(app.releasedAt) < NEW_FOR;
+
 /** Finished tools first, then featured ones. */
 export const byImportance = (a, b) => isComingSoon(a) - isComingSoon(b) || b.isFeatured - a.isFeatured;
+
+const dateOf = (app) => new Date(app.releasedAt ?? app.createdAt);
+const placeOf = (app) => app.trendRank ?? Number.MAX_SAFE_INTEGER;
+
+/** The ways visitors can sort a list. The first one is the normal order. */
+export const SORTS = {
+  featured: byImportance,
+  new: (a, b) => isComingSoon(a) - isComingSoon(b) || dateOf(b) - dateOf(a),
+  trending: (a, b) => placeOf(a) - placeOf(b) || byImportance(a, b),
+  name: (a, b) => a.name.localeCompare(b.name),
+};
