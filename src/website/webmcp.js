@@ -16,7 +16,7 @@ const text = (input, key) => String(input?.[key] ?? '').trim();
 
 /** Registers the tools and returns a function that removes them again. */
 export function registerTools({ types, name, navigate }) {
-  const context = document.modelContext;
+  const context = document.modelContext ?? navigator.modelContext; // it moved between versions of Chrome
   if (!context?.registerTool) return undefined;
   const controller = new AbortController();
 
@@ -57,6 +57,25 @@ export function registerTools({ types, name, navigate }) {
         return JSON.stringify({
           ...summary(app, types), link: app.link, download: app.file?.url, features: app.features, requirements: app.requirements, questions: app.faqs,
         });
+      },
+    },
+    {
+      name: 'search_blog',
+      description: `Search the guides and news on the blog of ${name}. Without a query it lists the newest.`,
+      inputSchema: {
+        type: 'object',
+        properties: { query: { type: 'string', description: 'A topic, for example "pdf"' } },
+      },
+      annotations: { readOnlyHint: true },
+      async execute(input) {
+        const words = text(input, 'query').toLowerCase().split(/\s+/).filter(Boolean);
+        const posts = (await api('/api/posts')).filter((post) => {
+          const searched = `${post.title} ${post.summary} ${post.topic}`.toLowerCase();
+          return words.every((word) => searched.includes(word));
+        });
+        return JSON.stringify(posts.slice(0, 20).map((post) => ({
+          title: post.title, summary: post.summary, published: post.publishedAt, page: `${window.location.origin}/blog/${post.slug}`,
+        })));
       },
     },
     {

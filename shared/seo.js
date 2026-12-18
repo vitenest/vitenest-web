@@ -2,7 +2,7 @@
 // the browser updates it when a visitor moves to another page, both from the functions below.
 // `site` is { origin, content, types, organization }.
 import { contentOf } from './content.js';
-import { excerpt } from './markdown.js';
+import { excerpt, parse } from './markdown.js';
 import { fileSize, inSentence, isComingSoon, typeOf } from './types.js';
 
 export function siteName(site) {
@@ -20,7 +20,7 @@ function publisher(site) {
     '@id': `${site.origin}/#organization`,
     name: name || siteName(site),
     url: `${site.origin}/`,
-    ...(logo && { logo: absolute(site, logo) }),
+    logo: absolute(site, logo || '/logo.png'),
     ...(profiles.length > 0 && { sameAs: profiles }),
   };
 }
@@ -51,13 +51,14 @@ const collection = (site, path, name, description, items) => ({
 const productItems = (apps) => apps.map((app) => [app.name, `/app/${app.appSlug}`]);
 
 /** Own search texts win over the ones made from the page. */
-function meta(site, { title, description, path, image, seo = {}, kind = 'website', schema = [] }) {
+function meta(site, { title, description, path, image, seo = {}, kind = 'website', dates, schema = [] }) {
   return {
     title: seo.metaTitle || (title === siteName(site) ? title : `${title} | ${siteName(site)}`),
     description: seo.metaDescription || excerpt(description),
     path,
-    image: absolute(site, seo.shareImage || image || site.organization.shareImage || site.organization.logo) || '',
+    image: absolute(site, seo.shareImage || image || site.organization.shareImage || '/share.png'),
     kind,
+    dates,
     noindex: Boolean(seo.isNoindex),
     schema: schema.filter(Boolean),
   };
@@ -173,7 +174,10 @@ export function postMeta(site, post) {
   const path = `/blog/${post.slug}`;
   const blog = contentOf(site.content, 'blog');
   const description = post.metaDescription || post.summary || excerpt(post.content);
-  const image = absolute(site, post.shareImage || post.coverImage);
+  const image = absolute(site, post.shareImage || post.coverImage || '/share.png');
+  const changed = post.updatedAt > post.publishedAt ? post.updatedAt : post.publishedAt;
+  // Search engines only show a video that has a picture and a description.
+  const videos = post.coverImage ? parse(post.content).filter((block) => block.type === 'video' && block.alt) : [];
   return meta(site, {
     title: post.title,
     description,
@@ -181,20 +185,29 @@ export function postMeta(site, post) {
     image: post.coverImage,
     seo: post,
     kind: 'article',
+    dates: [iso(post.publishedAt), iso(changed)],
     schema: [
       breadcrumbs(site, [[blog.title, '/blog'], [post.title, path]]),
       {
         '@type': 'BlogPosting',
         headline: post.title,
         description,
-        ...(image && { image }),
+        image,
         datePublished: iso(post.publishedAt),
-        dateModified: iso(post.updatedAt > post.publishedAt ? post.updatedAt : post.publishedAt),
+        dateModified: iso(changed),
         author: post.author ? { '@type': 'Person', name: post.author } : publisher(site),
         publisher: publisher(site),
         mainEntityOfPage: site.origin + path,
         ...(post.topic && { articleSection: post.topic }),
       },
+      ...videos.map((video) => ({
+        '@type': 'VideoObject',
+        name: video.alt,
+        description: video.alt,
+        contentUrl: absolute(site, video.src),
+        thumbnailUrl: absolute(site, post.coverImage),
+        uploadDate: iso(post.publishedAt),
+      })),
       faqPage(post.faqs),
     ],
   });
@@ -206,7 +219,7 @@ export function headTags(site, page) {
   const tag = (key, name, content) => content && ['meta', { [key]: name, content }];
   return [
     tag('name', 'description', page.description),
-    tag('name', 'robots', page.noindex ? 'noindex, follow' : 'index, follow, max-image-preview:large'),
+    tag('name', 'robots', page.noindex ? 'noindex, follow' : 'index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1'),
     !page.noindex && ['link', { rel: 'canonical', href: url }],
     tag('property', 'og:type', page.kind),
     tag('property', 'og:site_name', siteName(site)),
@@ -214,7 +227,10 @@ export function headTags(site, page) {
     tag('property', 'og:description', page.description),
     tag('property', 'og:url', url),
     tag('property', 'og:image', page.image),
-    tag('name', 'twitter:card', page.image ? 'summary_large_image' : 'summary'),
+    tag('property', 'og:image:alt', page.title),
+    tag('property', 'article:published_time', page.dates?.[0]),
+    tag('property', 'article:modified_time', page.dates?.[1]),
+    tag('name', 'twitter:card', 'summary_large_image'),
     page.schema.length > 0 && ['script', { type: 'application/ld+json' }, JSON.stringify({ '@context': 'https://schema.org', '@graph': page.schema })],
   ].filter(Boolean);
 }

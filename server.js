@@ -3,6 +3,8 @@ import { createApp } from './server/app.js';
 import { syncBuiltinAdmin } from './server/auth.js';
 import { loadConfig } from './server/config.js';
 import { connect, migrate } from './server/db.js';
+import { startIndexNow } from './server/indexnow.js';
+import { listPages } from './server/page.js';
 
 try {
   process.loadEnvFile(path.join(import.meta.dirname, '.env'));
@@ -23,6 +25,7 @@ try {
 
   createApp({ db, config }).listen(config.port, '0.0.0.0', () => {
     console.log(`Server is listening on http://localhost:${config.port}`);
+    if (config.indexNow) startIndexNow({ db, config, listPages });
   });
 } catch (err) {
   console.error('Failed to start server:', err);

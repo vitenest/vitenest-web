@@ -51,6 +51,9 @@ export function loadConfig(env = process.env) {
     databaseUrl: env.DATABASE_URL || '',
     captchaUrl: 'https://www.google.com/recaptcha/api/siteverify',
     siteUrl: (env.SITE_URL || 'https://vitenest.com').replace(/\/$/, ''),
+    // Only a live website tells search engines about its pages. INDEXNOW=off stops it.
+    indexNow: isProduction && env.INDEXNOW !== 'off',
+    indexNowUrl: 'https://api.indexnow.org/indexnow',
     r2: {
       endpoint: env.R2_ENDPOINT || (env.R2_ACCOUNT_ID ? `https://${env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com` : ''),
       accessKeyId: env.R2_ACCESS_KEY_ID || '',

@@ -7,6 +7,8 @@ import { createApp } from '../server/app.js';
 import { syncBuiltinAdmin } from '../server/auth.js';
 import { loadConfig } from '../server/config.js';
 import { connect, embeddedPostgres, migrate } from '../server/db.js';
+import { sendChanges } from '../server/indexnow.js';
+import { listPages } from '../server/page.js';
 import { createStorage, detectType } from '../server/storage.js';
 import { startFakeR2 } from './fake-r2.js';
 import { addStarterTools } from '../server/starter.js';
@@ -416,6 +418,53 @@ test('blog: drafts and planned posts stay hidden, published ones are listed', as
   assert.doesNotMatch(page.data, /href="javascript:/);
   assert.match((await call('GET', '/blog/rss.xml', null, { as: null })).data, /<title>Merge PDF files<\/title>/);
   assert.match((await call('GET', '/sitemap.xml', null, { as: null })).data, /\/blog\/merge-pdf-files/);
+});
+
+test('new products and posts reach the sitemap, the lists and IndexNow', async (t) => {
+  const get = async (path) => (await call('GET', path, null, { as: null })).data;
+  const dateOf = async (path) => new RegExp(`<loc>https://vitenest\\.com${path}</loc><lastmod>([^<]+)`).exec(await get('/sitemap.xml'))?.[1];
+  const sent = [];
+  let answer = 200;
+  const engine = http.createServer(async (req, res) => {
+    let body = '';
+    for await (const chunk of req) body += chunk;
+    sent.push(JSON.parse(body));
+    res.writeHead(answer).end();
+  }).listen(0);
+  t.after(() => { engine.closeAllConnections(); engine.close(); });
+  await new Promise((resolve) => engine.once('listening', resolve));
+  const options = { db, listPages, config: { ...config, indexNowUrl: `http://localhost:${engine.address().port}/` } };
+  const paths = () => sent.at(-1).urlList.map((url) => new URL(url).pathname);
+
+  await sendChanges(options);
+  assert.ok(paths().includes('/') && paths().includes('/about')); // the first time, everything
+  assert.equal(await get(`/indexnow-${sent[0].key}.txt`), sent[0].key);
+  assert.equal((await call('GET', `/indexnow-${'0'.repeat(32)}.txt`)).status, 404);
+  assert.equal(await sendChanges(options), 0); // nothing changed
+
+  const { data: app } = await call('POST', '/api/admin/apps', { name: 'Found Fast', section: 'Website', link: 'https://fast.example.com' });
+  for (const path of ['/', '/tools', '/tools/websites', '/app/found-fast']) assert.equal(await dateOf(path), app.updatedAt, path);
+  answer = 500;
+  await assert.rejects(sendChanges(options), /500/);
+  answer = 200;
+  await sendChanges(options); // a failed message is sent again
+  assert.deepEqual(paths().sort(), ['/', '/app/found-fast', '/tools', '/tools/websites']);
+
+  const cover = 'https://img.example.com/a.png';
+  const { data: post } = await call('POST', '/api/admin/posts', { title: 'Found Post', content: '![How it works](https://v.example.com/a.mp4)', coverImage: cover, isPublished: true });
+  await sendChanges(options);
+  assert.ok(paths().includes('/blog/found-post') && paths().includes('/blog'));
+  assert.match(await get('/blog/found-post'), /"@type":"VideoObject","name":"How it works".*"thumbnailUrl":"https:\/\/img/);
+  assert.match(await get('/blog/found-post'), /property="article:published_time"/);
+
+  assert.match(await get('/app/found-fast'), /property="og:image" content="https:\/\/vitenest\.com\/share\.png"/);
+  assert.match(await get('/'), /"logo":"https:\/\/vitenest\.com\/logo\.png"/);
+  for (const file of ['/share.png', '/logo.png']) assert.equal((await call('GET', file)).headers.get('content-type'), 'image/png');
+  assert.match(await get('/robots.txt'), /Sitemap: https:\/\/vitenest\.com\/sitemap\.xml/);
+
+  await call('DELETE', `/api/admin/apps/${app.id}`);
+  await call('DELETE', `/api/admin/posts/${post.id}`);
+  assert.doesNotMatch(await get('/sitemap.xml'), /found-/);
 });
 
 test('markdown becomes blocks and never HTML', () => {

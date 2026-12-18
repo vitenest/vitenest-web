@@ -41,6 +41,8 @@ Set these on your host. `.env.example` lists all settings.
 
 The server writes the title, description, structured data and text of every page into the HTML (`server/page.js`), and
 `shared/seo.js` decides what they say. It also serves `/sitemap.xml`, `/robots.txt`, `/blog/rss.xml` and `/llms.txt`.
+The sitemap is read from the database on every visit, so new products and posts are in it at once. In production, new and
+changed pages are also sent to Bing through IndexNow every 10 minutes (`server/indexnow.js`).
 Admins can change the search texts of every page, product type, category, product and post. Ratings are left out of the
 structured data on purpose: Google only allows them for real reviews.
 

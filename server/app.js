@@ -4,6 +4,7 @@ import express from 'express';
 import helmet from 'helmet';
 import { rateLimit } from 'express-rate-limit';
 import { createAuth, publicUser } from './auth.js';
+import { INDEXNOW_FILE, indexNowKey } from './indexnow.js';
 import { createPages, loadSite } from './page.js';
 import { createStorage, receiveFile, receiveMedia } from './storage.js';
 import { adminCatalog, publicCatalog } from './routes/catalog.js';
@@ -101,6 +102,11 @@ export function createApp({ db, config }) {
   app.use('/api/admin', admin);
 
   // ── Public API ─────────────────────────────────────────────────────────────
+  // Data for the pages, not something to find in search results.
+  app.use('/api', (req, res, next) => {
+    res.set('X-Robots-Tag', 'noindex');
+    next();
+  });
   app.use('/api', publicCatalog(db));
   app.use('/api', publicContent(db));
   // Only the development server needs this. Finished pages carry it inside them.
@@ -112,7 +118,21 @@ export function createApp({ db, config }) {
   // ── Website ────────────────────────────────────────────────────────────────
   const pages = createPages({ db, config, dist: DIST });
   app.get('/robots.txt', (req, res) => {
-    res.type('text').send(`User-agent: *\nDisallow: /admin\nDisallow: /embed/\nSitemap: ${config.siteUrl}/sitemap.xml\n`);
+    res.type('text').send([
+      '# Search engines and AI assistants are welcome.',
+      `# A short guide for AI assistants: ${config.siteUrl}/llms.txt`,
+      'User-agent: *',
+      'Disallow: /admin',
+      'Disallow: /embed/',
+      '',
+      `Sitemap: ${config.siteUrl}/sitemap.xml`,
+      '',
+    ].join('\n'));
+  });
+  app.get(INDEXNOW_FILE, async (req, res, next) => {
+    const key = await indexNowKey(db);
+    if (req.path !== `/indexnow-${key}.txt`) return next();
+    return res.type('text').send(key);
   });
   app.get('/sitemap.xml', pages.sitemap);
   app.get('/blog/rss.xml', pages.rss);

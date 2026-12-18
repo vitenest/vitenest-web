@@ -194,6 +194,39 @@ export async function loadSite(db, config) {
   };
 }
 
+const newest = (...dates) => {
+  const times = dates.flat().filter(Boolean).map((date) => new Date(date).getTime());
+  return times.length ? new Date(Math.max(...times)) : null;
+};
+
+/**
+ * Every page that search engines should know, as { url, date, images }. Read from the database each
+ * time, so new products and posts are in the sitemap at once. A list is as new as its newest item.
+ */
+export async function listPages(db, config) {
+  const [{ site }, apps, categories, posts] = await Promise.all([loadSite(db, config), listApps(db), listCategories(db), listPosts(db)]);
+  const visible = (key) => !contentOf(site.content, key).isNoindex;
+  const appsIn = (key, id) => apps.filter((app) => app[key] === id);
+  const datesOf = (items) => items.map((item) => item.updatedAt);
+  // A planned post is changed for the last time before visitors can see it.
+  const postDate = (post) => newest(post.updatedAt, post.publishedAt);
+  const pages = [
+    visible('hero') && ['/', newest(datesOf(apps), posts.map(postDate))],
+    visible('tools') && ['/tools', newest(datesOf(apps))],
+    ...site.types.map((type) => [type, appsIn('section', type.key)]).filter(([, group]) => group.length)
+      .map(([type, group]) => [`/tools/${type.slug}`, newest(datesOf(group))]),
+    visible('categories') && ['/categories', newest(datesOf(categories))],
+    ...categories.map((category) => [category, appsIn('categoryId', category.id)]).filter(([category, group]) => !category.isNoindex && group.length)
+      .map(([category, group]) => [`/category/${category.slug}`, newest(category.updatedAt, datesOf(group))]),
+    ...apps.filter((app) => !app.isNoindex).map((app) => [`/app/${app.appSlug}`, newest(app.updatedAt), app.images]),
+    posts.length > 0 && visible('blog') && ['/blog', newest(posts.map(postDate))],
+    ...posts.filter((post) => !post.isNoindex).map((post) => [`/blog/${post.slug}`, postDate(post), [post.coverImage]]),
+    ...TEXT_PAGES.filter(visible).map((key) => [`/${key}`]),
+  ].filter(Boolean);
+  const absolute = (link) => (link.startsWith('/') ? config.siteUrl + link : link);
+  return pages.map(([path, date = null, images = []]) => ({ url: absolute(path), date, images: images.filter(Boolean).map(absolute) }));
+}
+
 export function createPages({ db, config, dist }) {
   const template = (file) => fs.readFile(path.join(dist, file), 'utf8');
   const fill = (html, marker, text) => html.replace(marker, () => text);
@@ -236,23 +269,10 @@ export function createPages({ db, config, dist }) {
     },
 
     async sitemap(req, res) {
-      const [{ site }, apps, categories, posts] = await Promise.all([loadSite(db, config), listApps(db), listCategories(db), listPosts(db)]);
-      const visible = (key) => !contentOf(site.content, key).isNoindex;
-      const entries = [
-        visible('hero') && ['/'],
-        visible('tools') && ['/tools'],
-        ...site.types.filter((type) => apps.some((app) => app.section === type.key)).map((type) => [`/tools/${type.slug}`]),
-        visible('categories') && ['/categories'],
-        ...categories.filter((c) => !c.isNoindex && apps.some((app) => app.categoryId === c.id)).map((c) => [`/category/${c.slug}`, c.updatedAt]),
-        ...apps.filter((app) => !app.isNoindex).map((app) => [`/app/${app.appSlug}`, app.updatedAt, app.images]),
-        posts.length > 0 && visible('blog') && ['/blog', posts[0].publishedAt],
-        ...posts.filter((post) => !post.isNoindex).map((post) => [`/blog/${post.slug}`, post.updatedAt, [post.coverImage]]),
-        ...TEXT_PAGES.filter(visible).map((key) => [`/${key}`]),
-      ].filter(Boolean);
-      const absolute = (link) => (link.startsWith('/') ? config.siteUrl + link : link);
-      res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?>
+      const pages = await listPages(db, config);
+      res.type('application/xml').set('Cache-Control', 'no-cache').send(`<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
-${entries.map(([link, date, images = []]) => `<url><loc>${esc(absolute(link))}</loc>${date ? `<lastmod>${new Date(date).toISOString()}</lastmod>` : ''}${images.filter(Boolean).map((image) => `<image:image><image:loc>${esc(absolute(image))}</image:loc></image:image>`).join('')}</url>`).join('\n')}
+${pages.map(({ url, date, images }) => `<url><loc>${esc(url)}</loc>${date ? `<lastmod>${date.toISOString()}</lastmod>` : ''}${images.map((image) => `<image:image><image:loc>${esc(image)}</image:loc></image:image>`).join('')}</url>`).join('\n')}
 </urlset>`);
     },
 

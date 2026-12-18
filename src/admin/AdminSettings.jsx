@@ -210,7 +210,7 @@ function Google({ settings, reload }) {
           </Field>
         </div>
       )}
-      <Field label="WebMCP trial token (optional)" hint="Lets AI assistants in Chrome search your products. Chrome still tests this, so register your domain for “WebMCP” at developer.chrome.com/origintrials.">
+      <Field label="WebMCP trial token (optional)" hint="Lets AI assistants in Chrome search your products and posts. Chrome still tests this, so register your domain for “WebMCP” at developer.chrome.com/origintrials.">
         <input value={form.webmcpToken} onChange={set('webmcpToken')} autoComplete="off" />
       </Field>
     </Section>
@@ -231,10 +231,10 @@ function Company({ settings, reload }) {
       <Field label="Company name (optional)" hint="Empty uses the website’s name.">
         <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} maxLength={200} />
       </Field>
-      <ImageField label="Logo" hint="Square, at least 112 × 112 pixels." value={form.logo} onChange={(logo) => setForm({ ...form, logo })} />
+      <ImageField label="Logo" hint="Square, at least 112 × 112 pixels. Empty uses the website’s icon." value={form.logo} onChange={(logo) => setForm({ ...form, logo })} />
       <ImageField
         label="Image for shared links"
-        hint="Used for pages that have no image of their own. Best at 1200 × 630 pixels."
+        hint="Used for pages that have no image of their own. Empty uses a picture with the ViteNest logo. Best at 1200 × 630 pixels."
         value={form.shareImage}
         onChange={(shareImage) => setForm({ ...form, shareImage })}
       />
