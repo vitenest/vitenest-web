@@ -22,9 +22,9 @@ export default function Categories() {
         return group.length > 0 && (
           <section key={section} className={styles.group}>
             <h2>{label}</h2>
-            <div className="card-grid">
+            <div className={styles.grid}>
               {group.map((category) => (
-                <Link key={category.id} to={`/tools?category=${category.id}`} className={`panel ${styles.category}`}>
+                <Link key={category.id} to={`/tools?category=${category.id}`} className={styles.category}>
                   <h3>{category.name}</h3>
                   <span>{countIn(category.id)} {countIn(category.id) === 1 ? 'tool' : 'tools'}</span>
                 </Link>

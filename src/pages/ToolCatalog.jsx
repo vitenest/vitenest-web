@@ -1,5 +1,5 @@
 import { useSearchParams } from 'react-router-dom';
-import AppCard from '../components/AppCard';
+import AppGrid from '../components/AppGrid';
 import Page from '../components/Page';
 import { useApi } from '../lib/api';
 import styles from './ToolCatalog.module.css';
@@ -61,9 +61,7 @@ export default function ToolCatalog() {
 
       {isLoading && <p className="notice">Loading tools…</p>}
       {error && <p role="alert" className="error-message">{error}</p>}
-      {visible.length > 0 && (
-        <div className="card-grid">{visible.map((app) => <AppCard key={app.id} app={app} />)}</div>
-      )}
+      {visible.length > 0 && <AppGrid apps={visible} />}
       {apps && visible.length === 0 && (
         <div className="panel notice">
           <h2>Nothing matches</h2>

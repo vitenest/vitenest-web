@@ -35,10 +35,7 @@ export default function Footer() {
   return (
     <footer className={styles.footer}>
       <div className={`container ${styles.grid}`}>
-        <div>
-          <p className={styles.name}>ViteNest</p>
-          <p>Free websites, tools and Android apps, paid for by ads.</p>
-        </div>
+        <p className={styles.lead}>Free to use. Paid for by ads.</p>
         {COLUMNS.map((column) => (
           <nav key={column.title} aria-label={column.title}>
             <h2>{column.title}</h2>
@@ -49,6 +46,7 @@ export default function Footer() {
       <p className={`container ${styles.copyright}`}>
         &copy; {new Date().getFullYear()} ViteNest. All rights reserved.
       </p>
+      <div className={styles.wordmark} aria-hidden="true">ViteNest</div>
     </footer>
   );
 }

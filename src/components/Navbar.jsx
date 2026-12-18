@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
-import { Hexagon, Menu, Moon, Sun, X } from 'lucide-react';
+import { Menu, Moon, Sun, X } from 'lucide-react';
+import Logo from './Logo';
 import styles from './Navbar.module.css';
 import { useTheme } from '../context/useTheme';
 
 const LINKS = [
   { name: 'All tools', path: '/tools' },
   { name: 'Categories', path: '/categories' },
-  { name: 'Request a tool', path: '/request' },
+  { name: 'About', path: '/about' },
   { name: 'Contact', path: '/contact' },
 ];
 
@@ -20,7 +21,7 @@ export default function Navbar() {
     <header className={styles.header}>
       <div className={`container ${styles.bar}`}>
         <Link to="/" className={styles.logo} onClick={close}>
-          <Hexagon size={26} />
+          <Logo />
           <span>ViteNest</span>
         </Link>
 
@@ -35,6 +36,7 @@ export default function Navbar() {
               {link.name}
             </NavLink>
           ))}
+          <Link to="/request" className={`btn-yolk ${styles.menuRequest}`} onClick={close}>Request a tool</Link>
         </nav>
 
         <div className={styles.actions}>
@@ -45,6 +47,7 @@ export default function Navbar() {
           >
             {theme === 'dark' ? <Sun size={20} /> : <Moon size={20} />}
           </button>
+          <Link to="/request" className="btn-yolk" onClick={close}>Request a tool</Link>
           <button
             className={`${styles.iconButton} ${styles.menuButton}`}
             onClick={() => setIsOpen(!isOpen)}

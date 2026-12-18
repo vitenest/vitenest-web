@@ -1,19 +1,26 @@
 :root {
   color-scheme: light;
 
-  --bg: #f6f8fb;
-  --surface: #ffffff;
-  --surface-sunken: #eef2f7;
-  --text: #101828;
-  --text-muted: #566176;
-  --border: #dfe5ee;
-  --border-strong: #c3ccda;
+  /* Brand: a deep blue nest with a yolk inside. These two never change with the theme. */
+  --nest: #2a24e4;
+  --nest-deep: #1d18b8;
+  --nest-light: #4a45f5;
+  --yolk: #ffc629;
+  --yolk-hover: #ffd35c;
+  --ink: #100e33;
 
-  --accent: #0369a1;
-  --accent-hover: #075985;
-  --accent-soft: #e3f2fb;
+  --bg: #f5f5fc;
+  --surface: #ffffff;
+  --surface-sunken: #ebebf8;
+  --text: #100e33;
+  --text-muted: #565478;
+  --border: #dddcf0;
+  --border-strong: #bebcdc;
+
+  --accent: #2a24e4;
+  --accent-hover: #1d18b8;
+  --accent-soft: #e6e5ff;
   --on-accent: #ffffff;
-  --brand-gradient: linear-gradient(120deg, #0284c7, #7c3aed);
 
   --danger: #c0262d;
   --danger-soft: #fdecec;
@@ -21,41 +28,40 @@
   --success-soft: #e3f6ec;
   --star: #d98407;
 
-  --shadow: 0 1px 2px rgba(16, 24, 40, 0.05), 0 6px 20px rgba(16, 24, 40, 0.05);
-  --shadow-lifted: 0 2px 4px rgba(16, 24, 40, 0.06), 0 16px 36px rgba(16, 24, 40, 0.1);
+  --shadow: 0 1px 2px rgba(16, 14, 51, 0.05);
+  --shadow-lifted: 0 18px 40px rgba(16, 14, 51, 0.14);
 
-  --radius: 14px;
-  --radius-small: 9px;
-  --font-sans: 'Inter', system-ui, sans-serif;
-  --font-display: 'Outfit', 'Inter', system-ui, sans-serif;
-  --speed: 0.18s ease;
+  --radius: 20px;
+  --radius-small: 12px;
+  --font-sans: 'Funnel Sans Variable', system-ui, sans-serif;
+  --font-display: 'Funnel Display Variable', system-ui, sans-serif;
+  --speed: 0.2s cubic-bezier(0.2, 0.7, 0.3, 1);
 }
 
 html.dark {
   color-scheme: dark;
 
-  --bg: #0b1220;
-  --surface: #131c2e;
-  --surface-sunken: #0e1626;
-  --text: #e8edf6;
-  --text-muted: #9ba8be;
-  --border: #243149;
-  --border-strong: #3a4a68;
+  --bg: #0b0a1f;
+  --surface: #161436;
+  --surface-sunken: #100e2a;
+  --text: #efeefe;
+  --text-muted: #a6a3cc;
+  --border: #292652;
+  --border-strong: #454180;
 
-  --accent: #4cc2f7;
-  --accent-hover: #82d5fa;
-  --accent-soft: #12324a;
-  --on-accent: #04202f;
-  --brand-gradient: linear-gradient(120deg, #38bdf8, #a78bfa);
+  --accent: #aaa7ff;
+  --accent-hover: #c8c6ff;
+  --accent-soft: #25215f;
+  --on-accent: #100e33;
 
   --danger: #ff8b8b;
-  --danger-soft: #3a1b22;
+  --danger-soft: #3a1b2a;
   --success: #5fd6a0;
   --success-soft: #11342a;
   --star: #f5b53d;
 
-  --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 6px 20px rgba(0, 0, 0, 0.2);
-  --shadow-lifted: 0 2px 4px rgba(0, 0, 0, 0.3), 0 16px 36px rgba(0, 0, 0, 0.35);
+  --shadow: none;
+  --shadow-lifted: 0 18px 40px rgba(0, 0, 0, 0.45);
 }
 
 * {
@@ -86,9 +92,9 @@ h1, h2, h3, h4 {
   overflow-wrap: anywhere;
 }
 
-h1 { font-size: clamp(2rem, 5vw, 2.75rem); letter-spacing: -0.02em; }
-h2 { font-size: clamp(1.45rem, 3.2vw, 1.85rem); letter-spacing: -0.01em; }
-h3 { font-size: 1.1rem; }
+h1 { font-size: clamp(2rem, 5vw, 2.75rem); letter-spacing: -0.035em; }
+h2 { font-size: clamp(1.6rem, 3.4vw, 2.1rem); letter-spacing: -0.03em; }
+h3 { font-size: 1.2rem; letter-spacing: -0.015em; }
 
 a {
   color: var(--accent);
@@ -156,25 +162,15 @@ textarea {
 
 .container {
   width: 100%;
-  max-width: 1160px;
+  max-width: 1240px;
   margin: 0 auto;
   padding: 0 24px;
 }
 
 .page {
   flex: 1;
-  padding: 56px 0 88px;
-}
-
-.page-header {
-  max-width: 680px;
-  margin-bottom: 40px;
-}
-
-.page-header p {
-  margin-top: 12px;
-  font-size: 1.08rem;
-  color: var(--text-muted);
+  padding-top: 64px;
+  padding-bottom: 112px;
 }
 
 .panel {
@@ -202,19 +198,81 @@ textarea {
   padding-left: 22px;
 }
 
-.card-grid {
+/* Short pages: headings on the left, large answers on the right. */
+.topics {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
-  gap: 20px;
+  grid-template-columns: 1fr 1.4fr;
+  gap: 20px 64px;
 }
 
-.btn-primary, .btn-secondary {
+.topics h2 {
+  grid-column: 1;
+  text-wrap: balance;
+}
+
+.topics > :not(h2) {
+  grid-column: 2;
+  max-width: 54ch;
+  margin-bottom: 52px;
+  font-size: 1.25rem;
+  color: var(--text-muted);
+}
+
+.topics ul {
+  padding-left: 22px;
+}
+
+.split {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr;
+  gap: 64px;
+  align-items: start;
+}
+
+.split > div:first-child p, .split ul {
+  margin-top: 16px;
+  font-size: 1.12rem;
+  color: var(--text-muted);
+}
+
+.split li {
+  padding: 14px 0;
+  list-style: none;
+  border-bottom: 2px solid var(--border);
+}
+
+.split > .panel {
+  padding: clamp(22px, 4vw, 40px);
+}
+
+@media (max-width: 820px) {
+  .topics, .split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .topics > :not(h2) {
+    grid-column: 1;
+    margin-bottom: 32px;
+    font-size: 1.12rem;
+  }
+
+  .split {
+    gap: 36px;
+  }
+
+  /* The form matters most on a phone. */
+  .split > .panel {
+    order: -1;
+  }
+}
+
+.btn-primary, .btn-secondary, .btn-yolk {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
   padding: 11px 22px;
-  font-weight: 600;
+  font-weight: 650;
   border: 1px solid transparent;
   border-radius: var(--radius-small);
   transition: background var(--speed), border-color var(--speed), color var(--speed);
@@ -226,6 +284,13 @@ textarea {
 
 .btn-primary { background: var(--accent); }
 .btn-primary:hover { background: var(--accent-hover); }
+
+.btn-yolk, .btn-yolk:hover {
+  color: var(--ink);
+}
+
+.btn-yolk { background: var(--yolk); }
+.btn-yolk:hover { background: var(--yolk-hover); }
 
 .btn-secondary {
   color: var(--text);

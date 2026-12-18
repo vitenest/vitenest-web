@@ -1,10 +1,20 @@
+import { Link } from 'react-router-dom';
 import MessageForm from '../components/MessageForm';
 import Page from '../components/Page';
 
 export default function Contact() {
   return (
     <Page title="Contact us" intro="Questions, problems or advertising: write to us here or at hello@vitenest.com.">
-      <div className="panel" style={{ maxWidth: 620, padding: 28 }}>
+      <div className="split">
+        <div>
+          <h2>There may be a faster way</h2>
+          <ul>
+            <li>Something is broken? <Link to="/support">See quick fixes</Link></li>
+            <li>Want a new tool? <Link to="/request">Request it</Link></li>
+            <li>Have a product to promote? <Link to="/advertise">See ad options</Link></li>
+          </ul>
+        </div>
+        <div className="panel">
         <MessageForm
           kind="contact"
           submitLabel="Send message"
@@ -24,6 +34,7 @@ export default function Contact() {
             <textarea name="body" rows={6} required maxLength={5000} />
           </label>
         </MessageForm>
+        </div>
       </div>
     </Page>
   );

@@ -4,7 +4,7 @@ import Page from '../components/Page';
 export default function Advertise() {
   return (
     <Page title="Advertise with us" intro="Show your product on the free websites and Android apps in the ViteNest family.">
-      <div className="prose">
+      <div className="topics">
         <h2>What you can run</h2>
         <ul>
           <li>Image banners in standard sizes, such as 728×90, 300×250 and 320×50</li>

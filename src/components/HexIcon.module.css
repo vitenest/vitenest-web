@@ -1,0 +1,32 @@
+.hex {
+  position: relative;
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  color: var(--ink);
+}
+
+.hex > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+
+.hex:has(img) .icon {
+  width: 52%;
+  height: 52%;
+}
+
+.icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 24%;
+}

@@ -4,7 +4,7 @@ import Page from '../components/Page';
 export default function About() {
   return (
     <Page title="About ViteNest" intro="ViteNest is the home of our free websites, online tools and Android apps.">
-      <div className="prose">
+      <div className="topics">
         <h2>How it stays free</h2>
         <p>Ads on our websites and apps cover the cost of building and running them. We do not charge for the tools.</p>
         <h2>How we choose what to build</h2>

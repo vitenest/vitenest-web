@@ -4,7 +4,7 @@ import Page from '../components/Page';
 export default function Support() {
   return (
     <Page title="Support" intro="Quick answers to the most common problems.">
-      <div className="prose">
+      <div className="topics">
         <h2>A tool is not working</h2>
         <p>Reload the page first. If that does not help, try another browser or turn off extensions for that page. Still stuck? <Link to="/contact">Tell us</Link> which tool it is and what you see.</p>
         <h2>I cannot install an Android app</h2>
