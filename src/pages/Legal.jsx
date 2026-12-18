@@ -1,13 +1,19 @@
-import { Helmet } from 'react-helmet-async';
+import Page from '../components/Page';
+import { LEGAL } from '../data/legal';
 
-export default function Legal({ title }) {
+/** ViteNest's own legal pages. The text is in src/data/legal.js. */
+export default function Legal({ document }) {
+  const { title, intro, sections } = LEGAL[document];
   return (
-    <>
-      <Helmet><title>{title} | ViteNest</title></Helmet>
-      <main className="container" style={{paddingTop: '120px', minHeight: '80vh'}}>
-        <h1>{title}</h1>
-        <p>Standard legal text for compliance and trust.</p>
-      </main>
-    </>
+    <Page title={title} intro={intro}>
+      <div className="prose">
+        {sections.map(([heading, ...paragraphs]) => (
+          <section key={heading}>
+            <h2>{heading}</h2>
+            {paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+          </section>
+        ))}
+      </div>
+    </Page>
   );
 }

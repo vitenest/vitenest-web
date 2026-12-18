@@ -1,0 +1,43 @@
+.filters {
+  display: grid;
+  grid-template-columns: 1fr auto 220px;
+  gap: 12px;
+  margin-bottom: 32px;
+}
+
+.sections {
+  display: flex;
+  padding: 4px;
+  background: var(--surface-sunken);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-small);
+}
+
+.sections button {
+  flex: 1;
+  padding: 6px 16px;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--text-muted);
+  border-radius: 6px;
+}
+
+.sections button:hover {
+  color: var(--text);
+}
+
+.sections button[aria-pressed='true'] {
+  color: var(--text);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+@media (max-width: 860px) {
+  .filters {
+    grid-template-columns: 1fr;
+  }
+
+  .sections button {
+    padding: 8px 6px;
+  }
+}

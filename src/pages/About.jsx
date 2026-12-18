@@ -1,13 +1,17 @@
-import { Helmet } from 'react-helmet-async';
+import { Link } from 'react-router-dom';
+import Page from '../components/Page';
 
 export default function About() {
   return (
-    <>
-      <Helmet><title>About Us | ViteNest</title></Helmet>
-      <main className="container" style={{paddingTop: '120px', minHeight: '80vh'}}>
-        <h1>Our Mission</h1>
-        <p>Establish authority and explain the business model.</p>
-      </main>
-    </>
+    <Page title="About ViteNest" intro="ViteNest is the home of our free websites, online tools and Android apps.">
+      <div className="prose">
+        <h2>How it stays free</h2>
+        <p>Ads on our websites and apps cover the cost of building and running them. We do not charge for the tools.</p>
+        <h2>How we choose what to build</h2>
+        <p>Many ideas come from visitors. If something is missing, <Link to="/request">request a tool</Link>.</p>
+        <h2>Work with us</h2>
+        <p>To promote your product on our websites and apps, see <Link to="/advertise">advertising</Link>. For anything else, <Link to="/contact">contact us</Link>.</p>
+      </div>
+    </Page>
   );
 }

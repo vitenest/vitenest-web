@@ -1,16 +1,58 @@
-# React + Vite
+# ViteNest
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+The ViteNest website, its admin panel, and an ad manager that controls the ads on all connected websites and apps.
 
-Currently, two official plugins are available:
+## Run it on your computer
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+You need Node.js 22 or newer.
 
-## React Compiler
+```
+npm install
+npm run dev:server
+npm run dev
+```
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Run the last two in separate terminals and open http://localhost:5173. Without a `.env` file, the server uses a
+local database in `.data` and prints a development login. Copy `.env.example` to `.env` to set your own values.
 
-## Expanding the ESLint configuration
+| Command | What it does |
+| --- | --- |
+| `npm test` | Server tests, with an in-memory database |
+| `npm run lint` | Code checks |
+| `npm run build` | Builds the website into `dist` |
+| `npm start` | Runs the server with the built website |
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## Put it online
+
+Set these on your host. `.env.example` lists all settings.
+
+- `NODE_ENV=production`
+- `DATABASE_URL`: PostgreSQL address. New tables are created at startup; existing ones are kept.
+- `JWT_SECRET`: long random text
+- `ADMIN_USERNAME` and `ADMIN_PASSWORD`: without a password, the built-in admin login is off
+- `R2_*`: Cloudflare R2, for uploads
+
+## Ad manager
+
+1. **Connect site**: add xyz.com and paste the line of code you get on that website once.
+2. **Add slot**: choose a size and where it shows.
+3. **Add ad**: use network code, an image or a video, and tick the slots it should fill.
+
+Good to know:
+
+- Changes reach visitors in about a minute.
+- A website key works only on its own domain and subdomains.
+- Ad code runs on the connected website with full access to the page, so only paste code from networks you trust.
+- Each slot also has its own page, `/embed/SITE_KEY/SLOT_KEY`, for app WebViews. It is sandboxed, and some ad
+  networks may not work there.
+- Views and clicks are estimates. Use the ad network's own report for payments.
+
+## Where things are
+
+| Folder | Contents |
+| --- | --- |
+| `server/` | API, sign-in, database and uploads |
+| `server/embed-loader.js` | The script that connected websites load |
+| `src/pages/` | Public pages |
+| `src/pages/admin/` | Admin panel; the ad manager is in `monetization/` |
+| `src/data/legal.js` | Privacy, terms and disclaimer text |

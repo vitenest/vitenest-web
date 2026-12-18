@@ -1,86 +1,59 @@
-import { useState, useEffect } from 'react';
-import { Link, useLocation } from 'react-router-dom';
-import { Menu, X, Hexagon, Sun, Moon } from 'lucide-react';
+import { useState } from 'react';
+import { Link, NavLink } from 'react-router-dom';
+import { Hexagon, Menu, Moon, Sun, X } from 'lucide-react';
 import styles from './Navbar.module.css';
-import { useTheme } from '../context/ThemeContext';
+import { useTheme } from '../context/useTheme';
+
+const LINKS = [
+  { name: 'All tools', path: '/tools' },
+  { name: 'Categories', path: '/categories' },
+  { name: 'Request a tool', path: '/request' },
+  { name: 'Contact', path: '/contact' },
+];
 
 export default function Navbar() {
-  const [isScrolled, setIsScrolled] = useState(false);
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const location = useLocation();
+  const [isOpen, setIsOpen] = useState(false);
   const { theme, toggleTheme } = useTheme();
-
-  useEffect(() => {
-    const handleScroll = () => {
-      setIsScrolled(window.scrollY > 20);
-    };
-    window.addEventListener('scroll', handleScroll);
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
-
-  // Close menu when route changes
-  useEffect(() => {
-    setIsMenuOpen(false);
-  }, [location.pathname]);
-
-  const navLinks = [
-    { name: 'Explore Tools', path: '/tools' },
-    { name: 'Categories', path: '/categories' },
-    { name: 'Request a Tool', path: '/request' },
-  ];
+  const close = () => setIsOpen(false);
 
   return (
-    <header className={`${styles.header} ${isScrolled ? styles.scrolled : ''}`}>
-      <div className={`container ${styles.navContainer}`}>
-        <Link to="/" className={styles.logo}>
-          <Hexagon className={styles.logoIcon} />
-          <span className="text-gradient">ViteNest</span>
+    <header className={styles.header}>
+      <div className={`container ${styles.bar}`}>
+        <Link to="/" className={styles.logo} onClick={close}>
+          <Hexagon size={26} />
+          <span>ViteNest</span>
         </Link>
 
-        {/* Desktop Nav */}
-        <nav className={styles.desktopNav}>
-          {navLinks.map((link) => (
-            <Link 
-              key={link.name} 
-              to={link.path} 
-              className={`${styles.navLink} ${location.pathname === link.path ? styles.active : ''}`}
+        <nav id="main-nav" className={`${styles.nav} ${isOpen ? styles.open : ''}`} aria-label="Main">
+          {LINKS.map((link) => (
+            <NavLink
+              key={link.path}
+              to={link.path}
+              onClick={close}
+              className={({ isActive }) => `${styles.link} ${isActive ? styles.active : ''}`}
             >
               {link.name}
-            </Link>
+            </NavLink>
           ))}
-          <button onClick={toggleTheme} className={styles.themeToggle} aria-label="Toggle theme">
-            {theme === 'dark' ? <Sun size={20} /> : <Moon size={20} />}
-          </button>
-          <Link to="/tools" className="btn-primary">Browse All Tools</Link>
         </nav>
 
-        {/* Mobile Toggle */}
-        <button 
-          className={styles.mobileToggle} 
-          onClick={() => setIsMenuOpen(!isMenuOpen)}
-          aria-label="Toggle menu"
-        >
-          {isMenuOpen ? <X /> : <Menu />}
-        </button>
-      </div>
-
-      {/* Mobile Nav */}
-      <div className={`${styles.mobileNav} ${isMenuOpen ? styles.mobileNavOpen : ''}`}>
-        {navLinks.map((link) => (
-          <Link 
-            key={link.name} 
-            to={link.path} 
-            className={`${styles.mobileNavLink} ${location.pathname === link.path ? styles.active : ''}`}
+        <div className={styles.actions}>
+          <button
+            onClick={toggleTheme}
+            className={styles.iconButton}
+            aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
           >
-            {link.name}
-          </Link>
-        ))}
-        <div className={styles.mobileNavAction} style={{ flexDirection: 'column', gap: '16px', alignItems: 'center' }}>
-          <button onClick={toggleTheme} className={styles.themeToggle} style={{ display: 'flex', gap: '8px', alignItems: 'center' }} aria-label="Toggle theme">
             {theme === 'dark' ? <Sun size={20} /> : <Moon size={20} />}
-            <span>{theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}</span>
           </button>
-          <Link to="/tools" className="btn-primary">Browse All Tools</Link>
+          <button
+            className={`${styles.iconButton} ${styles.menuButton}`}
+            onClick={() => setIsOpen(!isOpen)}
+            aria-expanded={isOpen}
+            aria-controls="main-nav"
+            aria-label={isOpen ? 'Close menu' : 'Open menu'}
+          >
+            {isOpen ? <X size={22} /> : <Menu size={22} />}
+          </button>
         </div>
       </div>
     </header>

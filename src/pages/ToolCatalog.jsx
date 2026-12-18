@@ -1,170 +1,76 @@
-import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
-import { Helmet } from 'react-helmet-async';
-import * as LucideIcons from 'lucide-react';
-import { Search, ExternalLink } from 'lucide-react';
-import styles from './Home.module.css';
+import { useSearchParams } from 'react-router-dom';
+import AppCard from '../components/AppCard';
+import Page from '../components/Page';
+import { useApi } from '../lib/api';
+import styles from './ToolCatalog.module.css';
 
-const DynamicIcon = ({ name, size = 24, className }) => {
-  const IconComponent = LucideIcons[name] || LucideIcons['FileText'];
-  return <IconComponent size={size} className={className} />;
-};
+const SECTIONS = [['', 'Everything'], ['Website', 'Websites'], ['Android App', 'Android apps']];
 
 export default function ToolCatalog() {
-  const [apps, setApps] = useState([]);
-  const [categories, setCategories] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
-  
-  const [activeSection, setActiveSection] = useState('All');
-  const [activeCategory, setActiveCategory] = useState('All');
-  const [searchQuery, setSearchQuery] = useState('');
+  // Filters live in the address, so a filtered list can be shared or bookmarked.
+  const [params, setParams] = useSearchParams();
+  const { data: apps, error, isLoading } = useApi('/api/apps');
+  const { data: categories } = useApi('/api/categories');
 
-  useEffect(() => {
-    Promise.all([
-      fetch('/api/apps').then(res => res.json()),
-      fetch('/api/categories').then(res => res.json())
-    ])
-    .then(([appsData, catsData]) => {
-      setApps(appsData);
-      setCategories(catsData);
-      setIsLoading(false);
-    })
-    .catch(err => {
-      console.error('Failed to fetch data:', err);
-      setIsLoading(false);
-    });
-  }, []);
+  const query = params.get('q') ?? '';
+  const section = params.get('section') ?? '';
+  const category = params.get('category') ?? '';
 
-  // Filtering logic
-  const filteredApps = apps.filter(app => {
-    const matchesSection = activeSection === 'All' || app.section === activeSection;
-    const matchesCategory = activeCategory === 'All' || app.categoryId === activeCategory;
-    const matchesSearch = app.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
-                          app.description.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesSection && matchesCategory && matchesSearch;
-  });
+  function setFilters(changes) {
+    const next = new URLSearchParams(params);
+    for (const [key, value] of Object.entries(changes)) {
+      if (value) next.set(key, value);
+      else next.delete(key);
+    }
+    setParams(next, { replace: true });
+  }
 
-  const availableCategories = categories.filter(c => activeSection === 'All' || c.section === activeSection);
+  const needle = query.trim().toLowerCase();
+  const visible = (apps ?? []).filter((app) =>
+    (!section || app.section === section) &&
+    (!category || app.categoryId === category) &&
+    (!needle || `${app.name} ${app.description}`.toLowerCase().includes(needle)));
+  const sectionCategories = (categories ?? []).filter((c) => !section || c.section === section);
 
   return (
-    <>
-      <Helmet><title>Explore Tools & Apps | ViteNest</title></Helmet>
-      
-      <main style={{ paddingTop: '120px', minHeight: '80vh', paddingBottom: '80px' }}>
-        <div className="container">
-          <div style={{ textAlign: 'center', marginBottom: '64px' }}>
-            <h1 style={{ fontFamily: 'var(--font-display)', fontSize: '3rem', marginBottom: '16px' }}>Explore the Ecosystem</h1>
-            <p style={{ color: '#94a3b8', fontSize: '1.1rem', maxWidth: '600px', margin: '0 auto' }}>
-              Discover our collection of free websites, tools, and Android applications.
-            </p>
-          </div>
-
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '24px', marginBottom: '48px' }}>
-            
-            {/* Search Bar */}
-            <div className={styles.searchBar} style={{ margin: '0 auto' }}>
-              <Search className={styles.searchIcon} />
-              <input 
-                type="text" 
-                placeholder="Search tools and apps..." 
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-              />
-            </div>
-
-            {/* Section Filters */}
-            <div style={{ display: 'flex', justifyContent: 'center', gap: '16px' }}>
-              {['All', 'Website', 'Android App'].map(section => (
-                <button
-                  key={section}
-                  onClick={() => {
-                    setActiveSection(section);
-                    setActiveCategory('All');
-                  }}
-                  className="btn-secondary"
-                  style={{
-                    background: activeSection === section ? 'rgba(2, 132, 199, 0.2)' : 'transparent',
-                    borderColor: activeSection === section ? 'var(--neon-blue)' : 'var(--glass-border-strong)',
-                    color: activeSection === section ? 'var(--neon-blue)' : 'var(--text-main)',
-                  }}
-                >
-                  {section}s
-                </button>
-              ))}
-            </div>
-
-            {/* Category Filters */}
-            {availableCategories.length > 0 && (
-              <div style={{ display: 'flex', justifyContent: 'center', gap: '12px', flexWrap: 'wrap' }}>
-                <button
-                  onClick={() => setActiveCategory('All')}
-                  style={{
-                    padding: '6px 16px', borderRadius: '20px', border: '1px solid var(--overlay-medium)',
-                    background: activeCategory === 'All' ? 'var(--overlay-medium)' : 'transparent',
-                    color: activeCategory === 'All' ? 'white' : '#94a3b8', cursor: 'pointer'
-                  }}
-                >
-                  All Categories
-                </button>
-                {availableCategories.map(cat => (
-                  <button
-                    key={cat.id}
-                    onClick={() => setActiveCategory(cat.id)}
-                    style={{
-                      padding: '6px 16px', borderRadius: '20px', border: '1px solid var(--overlay-medium)',
-                      background: activeCategory === cat.id ? 'var(--overlay-medium)' : 'transparent',
-                      color: activeCategory === cat.id ? 'white' : '#94a3b8', cursor: 'pointer'
-                    }}
-                  >
-                    {cat.name}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {isLoading ? (
-            <div style={{ textAlign: 'center', padding: '60px', color: '#94a3b8' }}>Loading apps...</div>
-          ) : (
-            <div className={styles.productGrid}>
-              {filteredApps.map((app) => (
-                <Link 
-                  key={app.id} 
-                  to={`/app/${app.appSlug}`} 
-                  className={`glass-panel ${styles.toolCard}`}
-                  style={{ textDecoration: 'none', color: 'inherit' }}
-                >
-                  <div className={styles.toolIconWrapper}>
-                    {app.icon && app.icon.startsWith('http') ? (
-                      <img src={app.icon} alt={app.name} style={{ width: '24px', height: '24px', objectFit: 'contain' }} />
-                    ) : (
-                      <DynamicIcon name={app.icon} size={24} />
-                    )}
-                  </div>
-                  <h3>{app.name}</h3>
-                  <p style={{ height: '48px', overflow: 'hidden', textOverflow: 'ellipsis', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>
-                    {app.description}
-                  </p>
-                  <div className={styles.toolFooter}>
-                    <span className={styles.toolUsers} style={{ fontSize: '0.75rem', padding: '2px 8px', borderRadius: '12px', background: 'var(--overlay-light)' }}>
-                      {app.section}
-                    </span>
-                    <div className={styles.launchBtn} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                      Details
-                    </div>
-                  </div>
-                </Link>
-              ))}
-            </div>
-          )}
-
-          {!isLoading && filteredApps.length === 0 && (
-            <div style={{ textAlign: 'center', padding: '60px', color: '#94a3b8', background: 'var(--overlay-light)', borderRadius: '16px' }}>
-              No apps found matching your filters.
-            </div>
-          )}
+    <Page title="All tools and apps" intro="Every free website, tool and Android app on ViteNest.">
+      <div className={styles.filters}>
+        <input
+          type="search"
+          aria-label="Search tools and apps"
+          placeholder="Search by name or description"
+          value={query}
+          onChange={(e) => setFilters({ q: e.target.value })}
+        />
+        <div className={styles.sections} role="group" aria-label="Type">
+          {SECTIONS.map(([value, label]) => (
+            <button
+              key={label}
+              aria-pressed={section === value}
+              onClick={() => setFilters({ section: value, category: '' })}
+            >
+              {label}
+            </button>
+          ))}
         </div>
-      </main>
-    </>
+        <select aria-label="Category" value={category} onChange={(e) => setFilters({ category: e.target.value })}>
+          <option value="">All categories</option>
+          {sectionCategories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+        </select>
+      </div>
+
+      {isLoading && <p className="notice">Loading tools…</p>}
+      {error && <p role="alert" className="error-message">{error}</p>}
+      {visible.length > 0 && (
+        <div className="card-grid">{visible.map((app) => <AppCard key={app.id} app={app} />)}</div>
+      )}
+      {apps && visible.length === 0 && (
+        <div className="panel notice">
+          <h2>Nothing matches</h2>
+          <p>Try a shorter search or a different category.</p>
+          <button className="btn-secondary" onClick={() => setParams({}, { replace: true })}>Clear filters</button>
+        </div>
+      )}
+    </Page>
   );
 }

@@ -1,227 +1,92 @@
-import React, { useState, useEffect } from 'react';
-import { Plus, Trash2, X } from 'lucide-react';
+import { useState } from 'react';
+import { useOutletContext } from 'react-router-dom';
+import { Plus, Trash2 } from 'lucide-react';
+import { api, useApi } from '../../lib/api';
+import { Badge, Field, FormModal, Loaded, PageHeader } from './ui';
 import styles from './Admin.module.css';
 
-export default function AdminUsers() {
-  const [users, setUsers] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState('');
-  
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [newUser, setNewUser] = useState({ name: '', username: '', password: '', role: 'editor' });
-  const [isCreating, setIsCreating] = useState(false);
+const EMPTY = { name: '', username: '', password: '', role: 'editor' };
 
-  const fetchUsers = async () => {
-    try {
-      const token = localStorage.getItem('adminToken');
-      const res = await fetch('/api/admin/users', {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-      if (!res.ok) throw new Error('Failed to fetch users');
-      const data = await res.json();
-      setUsers(data);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchUsers();
-  }, []);
-
-  const handleDelete = async (id, username) => {
-    if (!window.confirm(`Are you sure you want to delete user ${username}?`)) return;
-    
-    try {
-      const token = localStorage.getItem('adminToken');
-      const res = await fetch(`/api/admin/users/${id}`, {
-        method: 'DELETE',
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-      if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.error || 'Failed to delete user');
-      }
-      setUsers(users.filter(u => u.id !== id));
-    } catch (err) {
-      alert(err.message);
-    }
-  };
-
-  const handleCreateUser = async (e) => {
-    e.preventDefault();
-    setIsCreating(true);
-    setError('');
-
-    try {
-      const token = localStorage.getItem('adminToken');
-      const res = await fetch('/api/admin/users', {
-        method: 'POST',
-        headers: { 
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}` 
-        },
-        body: JSON.stringify(newUser)
-      });
-      
-      const data = await res.json();
-      
-      if (!res.ok) throw new Error(data.error || 'Failed to create user');
-      
-      setUsers([...users, data]);
-      setIsModalOpen(false);
-      setNewUser({ name: '', username: '', password: '', role: 'editor' });
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setIsCreating(false);
-    }
-  };
+function UserForm({ onClose, onSaved }) {
+  const [user, setUser] = useState(EMPTY);
+  const set = (key) => (event) => setUser({ ...user, [key]: event.target.value });
 
   return (
-    <div className={styles.animateFadeIn}>
-      <header className={styles.pageHeader}>
-        <div>
-          <h1 className={styles.pageTitle}>User Management</h1>
-          <p style={{ color: '#94a3b8', marginTop: '8px' }}>Manage administrators and editors.</p>
-        </div>
-        <button className={styles.btnPrimary} style={{ display: 'flex', alignItems: 'center', gap: '8px' }} onClick={() => setIsModalOpen(true)}>
-          <Plus size={18} />
-          Add User
-        </button>
-      </header>
+    <FormModal
+      title="Add user"
+      saveLabel="Add user"
+      onClose={onClose}
+      onSave={async () => {
+        await api('/api/admin/users', { method: 'POST', body: user });
+        onSaved();
+      }}
+    >
+      <Field label="Full name"><input value={user.name} onChange={set('name')} required /></Field>
+      <Field label="Username">
+        <input value={user.username} onChange={set('username')} required autoComplete="off" />
+      </Field>
+      <Field label="Password" hint="At least 10 characters.">
+        <input type="password" value={user.password} onChange={set('password')} required minLength={10} autoComplete="new-password" />
+      </Field>
+      <Field label="Role" hint="Editors manage listings, categories and messages. Only administrators manage ads and users.">
+        <select value={user.role} onChange={set('role')}>
+          <option value="editor">Editor</option>
+          <option value="admin">Administrator</option>
+        </select>
+      </Field>
+    </FormModal>
+  );
+}
 
-      {error && !isModalOpen && <div className={styles.errorMsg}>{error}</div>}
+export default function AdminUsers() {
+  const currentUser = useOutletContext();
+  const request = useApi('/api/admin/users');
+  const [isAdding, setIsAdding] = useState(false);
 
-      <div className={styles.tableContainer}>
-        {isLoading ? (
-          <div style={{ padding: '40px', textAlign: 'center', color: '#94a3b8' }}>Loading users...</div>
-        ) : (
+  async function handleDelete(user) {
+    if (!window.confirm(`Delete ${user.name}? They will be signed out right away.`)) return;
+    try {
+      await api(`/api/admin/users/${user.id}`, { method: 'DELETE' });
+      request.reload();
+    } catch (err) {
+      window.alert(err.message);
+    }
+  }
+
+  return (
+    <>
+      <PageHeader title="Users" description="People who can sign in to this admin panel.">
+        <button className="btn-primary" onClick={() => setIsAdding(true)}><Plus size={18} /> Add user</button>
+      </PageHeader>
+      <Loaded request={request}>
+        <div className={`panel ${styles.tableWrap}`}>
           <table className={styles.table}>
-            <thead>
-              <tr>
-                <th>Name</th>
-                <th>Username</th>
-                <th>Role</th>
-                <th>Created At</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
+            <thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Added</th><th><span className="visually-hidden">Actions</span></th></tr></thead>
             <tbody>
-              {users.map(user => (
+              {request.data?.map((user) => (
                 <tr key={user.id}>
-                  <td style={{ fontWeight: 500 }}>{user.name}</td>
+                  <td>{user.name}</td>
                   <td>{user.username}</td>
-                  <td>
-                    <span className={`${styles.roleBadge} ${styles[user.role]}`}>
-                      {user.role}
-                    </span>
-                  </td>
+                  <td><Badge tone={user.role === 'admin' ? 'accent' : 'neutral'}>{user.role === 'admin' ? 'Administrator' : 'Editor'}</Badge></td>
                   <td>{new Date(user.createdAt).toLocaleDateString()}</td>
-                  <td>
-                    <button 
-                      className={styles.deleteBtn}
-                      onClick={() => handleDelete(user.id, user.username)}
-                      title="Delete User"
-                    >
-                      <Trash2 size={18} />
-                    </button>
+                  <td className={styles.rowActions}>
+                    {!user.isBuiltin && user.id !== currentUser.id && (
+                      <button
+                        className={`${styles.iconButton} ${styles.dangerButton}`}
+                        onClick={() => handleDelete(user)}
+                        aria-label={`Delete ${user.name}`}
+                      >
+                        <Trash2 size={18} />
+                      </button>
+                    )}
                   </td>
                 </tr>
               ))}
-              {users.length === 0 && (
-                <tr>
-                  <td colSpan="5" style={{ textAlign: 'center', padding: '40px' }}>No users found.</td>
-                </tr>
-              )}
             </tbody>
           </table>
-        )}
-      </div>
-
-      {/* Create User Modal */}
-      {isModalOpen && (
-        <div className={styles.modalOverlay}>
-          <div className={styles.modal}>
-            <div className={styles.modalHeader}>
-              <h3 className={styles.modalTitle}>Add New User</h3>
-              <button className={styles.closeBtn} onClick={() => setIsModalOpen(false)}>
-                <X size={24} />
-              </button>
-            </div>
-
-            {error && <div className={styles.errorMsg}>{error}</div>}
-
-            <form onSubmit={handleCreateUser}>
-              <div className={styles.formGroup}>
-                <label className={styles.formLabel}>Full Name</label>
-                <input
-                  type="text"
-                  className={styles.formInput}
-                  value={newUser.name}
-                  onChange={(e) => setNewUser({...newUser, name: e.target.value})}
-                  required
-                />
-              </div>
-
-              <div className={styles.formGroup}>
-                <label className={styles.formLabel}>Username</label>
-                <input
-                  type="text"
-                  className={styles.formInput}
-                  value={newUser.username}
-                  onChange={(e) => setNewUser({...newUser, username: e.target.value})}
-                  required
-                />
-              </div>
-
-              <div className={styles.formGroup}>
-                <label className={styles.formLabel}>Password</label>
-                <input
-                  type="password"
-                  className={styles.formInput}
-                  value={newUser.password}
-                  onChange={(e) => setNewUser({...newUser, password: e.target.value})}
-                  required
-                  minLength={6}
-                />
-              </div>
-
-              <div className={styles.formGroup}>
-                <label className={styles.formLabel}>Role</label>
-                <select
-                  className={styles.formInput}
-                  value={newUser.role}
-                  onChange={(e) => setNewUser({...newUser, role: e.target.value})}
-                >
-                  <option value="editor">Editor</option>
-                  <option value="admin">Administrator</option>
-                </select>
-              </div>
-
-              <div className={styles.modalActions}>
-                <button 
-                  type="button" 
-                  className={styles.cancelBtn} 
-                  onClick={() => setIsModalOpen(false)}
-                  disabled={isCreating}
-                >
-                  Cancel
-                </button>
-                <button 
-                  type="submit" 
-                  className={styles.saveBtn}
-                  disabled={isCreating}
-                >
-                  {isCreating ? 'Creating...' : 'Create User'}
-                </button>
-              </div>
-            </form>
-          </div>
         </div>
-      )}
-    </div>
+      </Loaded>
+      {isAdding && <UserForm onClose={() => setIsAdding(false)} onSaved={request.reload} />}
+    </>
   );
 }

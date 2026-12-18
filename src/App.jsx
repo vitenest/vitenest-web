@@ -1,75 +1,91 @@
-import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
+import { lazy, Suspense, useEffect } from 'react';
+import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import Home from './pages/Home';
 import ToolCatalog from './pages/ToolCatalog';
-import ToolDetail from './pages/ToolDetail';
 import Categories from './pages/Categories';
+import AppDetail from './pages/AppDetail';
+import LegalPage from './pages/LegalPage';
+import Legal from './pages/Legal';
 import RequestTool from './pages/RequestTool';
-import Blog from './pages/Blog';
 import About from './pages/About';
 import Contact from './pages/Contact';
 import Support from './pages/Support';
 import Advertise from './pages/Advertise';
-import Legal from './pages/Legal';
-import LegalPage from './pages/LegalPage';
-import AppDetail from './pages/AppDetail';
+import NotFound from './pages/NotFound';
 
-// Admin Pages
-import AdminLogin from './pages/admin/AdminLogin';
-import AdminLayout from './pages/admin/AdminLayout';
-import AdminDashboard from './pages/admin/AdminDashboard';
-import AdminUsers from './pages/admin/AdminUsers';
-import AdminApps from './pages/admin/AdminApps';
-import AdminCategories from './pages/admin/AdminCategories';
+// Visitors never download the admin panel.
+const AdminLogin = lazy(() => import('./pages/admin/AdminLogin'));
+const AdminLayout = lazy(() => import('./pages/admin/AdminLayout'));
+const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'));
+const AdminApps = lazy(() => import('./pages/admin/AdminApps'));
+const AdminCategories = lazy(() => import('./pages/admin/AdminCategories'));
+const AdminMessages = lazy(() => import('./pages/admin/AdminMessages'));
+const AdminUsers = lazy(() => import('./pages/admin/AdminUsers'));
+const Monetization = lazy(() => import('./pages/admin/monetization/Monetization'));
 
-// Wrapper to conditionally show Navbar/Footer only on public routes
-function PublicLayout({ children }) {
-  const location = useLocation();
-  const isAdmin = location.pathname.startsWith('/admin');
+function ScrollToTop() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    // Braces matter: newer browsers return a promise here, which React would call as a cleanup.
+    window.scrollTo(0, 0);
+  }, [pathname]);
+  return null;
+}
+
+function PublicLayout() {
   return (
     <>
-      {!isAdmin && <Navbar />}
-      {children}
-      {!isAdmin && <Footer />}
+      <Navbar />
+      <Outlet />
+      <Footer />
     </>
   );
 }
 
-function App() {
-  return (
-    <Router>
-      <PublicLayout>
-        <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/tools" element={<ToolCatalog />} />
-          <Route path="/tool/:id" element={<ToolDetail />} />
-          <Route path="/categories" element={<Categories />} />
-          <Route path="/request" element={<RequestTool />} />
-          <Route path="/blog" element={<Blog />} />
-          <Route path="/about" element={<About />} />
-          <Route path="/contact" element={<Contact />} />
-          <Route path="/support" element={<Support />} />
-          <Route path="/advertise" element={<Advertise />} />
-          <Route path="/privacy" element={<Legal title="Privacy Policy" />} />
-          <Route path="/terms" element={<Legal title="Terms of Service" />} />
-          <Route path="/disclaimer" element={<Legal title="Disclaimer" />} />
-          <Route path="/legal/:appSlug/:docSlug" element={<LegalPage />} />
-          <Route path="/app/:appSlug" element={<AppDetail />} />
+function OldToolLink() {
+  return <Navigate to={`/app/${useParams().id}`} replace />;
+}
 
-          {/* Admin Routes — no Navbar/Footer */}
+export default function App() {
+  return (
+    <BrowserRouter>
+      <ScrollToTop />
+      <Suspense fallback={<p className="notice">Loading…</p>}>
+        <Routes>
+          <Route element={<PublicLayout />}>
+            <Route path="/" element={<Home />} />
+            <Route path="/tools" element={<ToolCatalog />} />
+            <Route path="/tool/:id" element={<OldToolLink />} />
+            <Route path="/categories" element={<Categories />} />
+            <Route path="/app/:appSlug" element={<AppDetail />} />
+            <Route path="/legal/:appSlug/:docSlug" element={<LegalPage />} />
+            <Route path="/request" element={<RequestTool />} />
+            <Route path="/blog" element={<Navigate to="/" replace />} />
+            <Route path="/about" element={<About />} />
+            <Route path="/contact" element={<Contact />} />
+            <Route path="/support" element={<Support />} />
+            <Route path="/advertise" element={<Advertise />} />
+            <Route path="/privacy" element={<Legal document="privacy" />} />
+            <Route path="/terms" element={<Legal document="terms" />} />
+            <Route path="/disclaimer" element={<Legal document="disclaimer" />} />
+            <Route path="*" element={<NotFound />} />
+          </Route>
+
           <Route path="/admin/login" element={<AdminLogin />} />
           <Route path="/admin" element={<AdminLayout />}>
             <Route index element={<AdminDashboard />} />
-            <Route path="websites" element={<AdminApps section="Website" />} />
-            <Route path="android-apps" element={<AdminApps section="Android App" />} />
+            <Route path="websites" element={<AdminApps key="websites" section="Website" />} />
+            <Route path="android-apps" element={<AdminApps key="android" section="Android App" />} />
             <Route path="categories" element={<AdminCategories />} />
+            <Route path="messages" element={<AdminMessages />} />
+            <Route path="monetization" element={<Monetization />} />
             <Route path="users" element={<AdminUsers />} />
+            <Route path="*" element={<Navigate to="/admin" replace />} />
           </Route>
         </Routes>
-      </PublicLayout>
-    </Router>
+      </Suspense>
+    </BrowserRouter>
   );
 }
-
-export default App;

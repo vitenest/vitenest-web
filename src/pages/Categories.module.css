@@ -1,174 +1,27 @@
-.tabs {
-  display: flex;
-  gap: 8px;
-  margin-bottom: 32px;
-  background: var(--overlay-light);
-  padding: 6px;
-  border-radius: 14px;
-  border: 1px solid var(--glass-border);
-  width: fit-content;
+.group {
+  margin-bottom: 48px;
 }
 
-.tab {
-  padding: 10px 22px;
-  background: transparent;
-  color: var(--text-muted);
-  font-weight: 500;
-  border-radius: 10px;
-  transition: all var(--transition-fast);
-  font-size: 0.9rem;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.tab:hover {
-  color: var(--text-main);
-  background: var(--overlay-light);
-}
-
-.tab.activeTab {
-  color: white;
-  background: var(--accent-gradient);
-  box-shadow: 0 4px 16px rgba(0, 212, 255, 0.2);
-}
-
-.toolsGrid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 20px;
-}
-
-.toolCard {
-  padding: 24px;
-  display: flex;
-  flex-direction: column;
-  transition: all var(--transition-fast);
-  background: var(--overlay-light);
-  border: 1px solid var(--glass-border);
-}
-
-.toolCard:hover {
-  transform: translateY(-5px);
-  border-color: rgba(0, 212, 255, 0.3);
-  background: rgba(0, 212, 255, 0.03);
-  box-shadow: 0 16px 40px var(--overlay-heavy);
-}
-
-.toolType {
-  font-size: 0.72rem;
-  text-transform: uppercase;
-  letter-spacing: 1px;
-  color: var(--neon-blue);
-  margin-bottom: 8px;
-  display: block;
-  font-weight: 600;
-}
-
-.toolCard h3 {
-  margin-bottom: 8px;
-  font-size: 1.15rem;
-  color: var(--text-main);
-}
-
-.toolCard p {
-  color: var(--text-muted);
-  font-size: 0.9rem;
+.group h2 {
   margin-bottom: 20px;
-  flex: 1;
-  line-height: 1.6;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
 }
 
-.launchBtn {
-  width: 100%;
-  padding: 10px;
-  background: rgba(0, 212, 255, 0.06);
-  border: 1px solid rgba(0, 212, 255, 0.15);
-  border-radius: 10px;
-  color: var(--neon-blue);
-  font-weight: 600;
-  font-size: 0.9rem;
-  transition: all var(--transition-fast);
-}
-
-.launchBtn:hover {
-  background: var(--accent-gradient);
-  color: white;
-  border-color: transparent;
-}
-
-.categoryCardsGrid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+.category {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
   gap: 16px;
+  padding: 20px;
+  color: var(--text);
 }
 
-.categoryCard {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  padding: 28px 24px;
-  background: var(--overlay-light);
-  border: 1px solid var(--glass-border);
-  border-radius: 18px;
-  text-align: left;
-  transition: all var(--transition-fast);
-  cursor: pointer;
-  width: 100%;
+.category:hover {
+  color: var(--text);
+  border-color: var(--accent);
 }
 
-.categoryCard:hover {
-  transform: translateY(-5px);
-  border-color: rgba(0, 212, 255, 0.3);
-  background: rgba(0, 212, 255, 0.04);
-  box-shadow: 0 16px 40px var(--overlay-heavy), 0 0 30px rgba(0, 212, 255, 0.05);
-}
-
-.catIconWrapper {
-  width: 52px;
-  height: 52px;
-  border-radius: 14px;
-  background: rgba(0, 212, 255, 0.08);
-  border: 1px solid rgba(0, 212, 255, 0.15);
-  color: var(--neon-blue);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-bottom: 18px;
-  transition: all var(--transition-fast);
-}
-
-.categoryCard:hover .catIconWrapper {
-  background: var(--accent-gradient);
-  color: white;
-  border-color: transparent;
-  box-shadow: 0 6px 20px rgba(0, 212, 255, 0.3);
-}
-
-.categoryCard h3 {
-  font-family: var(--font-display);
-  font-size: 1.1rem;
-  font-weight: 700;
-  color: var(--text-main);
-  margin-bottom: 6px;
-}
-
-.catMeta {
-  font-size: 0.82rem;
-  color: var(--text-muted);
-}
-
-.noResults {
-  text-align: center;
-  padding: 80px 0;
-  color: var(--text-muted);
-}
-
-.noResults h3 {
-  margin-bottom: 8px;
+.category span {
+  flex-shrink: 0;
+  font-size: 0.9rem;
   color: var(--text-muted);
 }

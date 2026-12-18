@@ -18,4 +18,9 @@ export default defineConfig([
       parserOptions: { ecmaFeatures: { jsx: true } },
     },
   },
+  {
+    files: ['server.js', 'vite.config.js', 'server/**/*.js', 'tests/**/*.js'],
+    ignores: ['server/embed-loader.js'],
+    languageOptions: { globals: globals.node },
+  },
 ])
