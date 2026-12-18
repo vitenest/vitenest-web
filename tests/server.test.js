@@ -74,6 +74,12 @@ test('production never falls back to default credentials', () => {
   assert.ok(prod.jwtSecret.length >= 64);
 });
 
+test('addresses in the settings work without https://', () => {
+  const { r2, siteUrl } = loadConfig({ SITE_URL: 'example.com/', R2_ADS_URL: 'ads.example.com', R2_BLOG_URL: 'http://localhost:1/blog/' });
+  assert.equal(siteUrl, 'https://example.com');
+  assert.deepEqual([r2.buckets.ads.url, r2.buckets.blog.url, r2.buckets.assets.url], ['https://ads.example.com', 'http://localhost:1/blog', '']);
+});
+
 test('admin API rejects visitors, forged tokens and cross-site requests', async () => {
   assert.equal((await call('GET', '/api/admin/users', null, { as: null })).status, 401);
   const forged = jwt.sign({ sub: '1', v: 1, role: 'admin' }, 'changeme-set-in-env');

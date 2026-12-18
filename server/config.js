@@ -2,11 +2,15 @@ import crypto from 'node:crypto';
 
 export const BUCKETS = ['ads', 'assets', 'products', 'blog'];
 
-const withoutSlash = (url) => (url || '').replace(/\/+$/, '');
+/** "ads.example.com/" becomes "https://ads.example.com", because browsers need the full address. */
+function webAddress(value) {
+  const url = (value || '').trim().replace(/\/+$/, '');
+  return !url || /^https?:\/\//i.test(url) ? url : `https://${url}`;
+}
 
 const readBucket = (env, area) => ({
   name: env[`R2_${area.toUpperCase()}_BUCKET`] || area,
-  url: withoutSlash(env[`R2_${area.toUpperCase()}_URL`]),
+  url: webAddress(env[`R2_${area.toUpperCase()}_URL`]),
 });
 
 /**
@@ -50,7 +54,7 @@ export function loadConfig(env = process.env) {
     generatedPassword,
     databaseUrl: env.DATABASE_URL || '',
     captchaUrl: 'https://www.google.com/recaptcha/api/siteverify',
-    siteUrl: (env.SITE_URL || 'https://vitenest.com').replace(/\/$/, ''),
+    siteUrl: webAddress(env.SITE_URL) || 'https://vitenest.com',
     // Only a live website tells search engines about its pages. INDEXNOW=off stops it.
     indexNow: isProduction && env.INDEXNOW !== 'off',
     indexNowUrl: 'https://api.indexnow.org/indexnow',
@@ -60,7 +64,7 @@ export function loadConfig(env = process.env) {
       secretAccessKey: env.R2_SECRET_ACCESS_KEY || '',
       buckets: Object.fromEntries(BUCKETS.map((area) => [area, readBucket(env, area)])),
       // The one bucket from before each kind of upload had its own.
-      old: { name: env.R2_BUCKET_NAME || '', url: withoutSlash(env.R2_PUBLIC_URL) },
+      old: { name: env.R2_BUCKET_NAME || '', url: webAddress(env.R2_PUBLIC_URL) },
     },
   };
 }

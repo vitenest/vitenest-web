@@ -25,10 +25,13 @@ local database in `.data` and prints a development login. Copy `.env.example` to
 
 ## Put it online
 
+The `Dockerfile` builds and starts everything. The container listens on port 3000. Without Docker, use `npm ci` and
+`npm start`.
+
 Set these on your host. `.env.example` lists all settings.
 
 - `NODE_ENV=production`
-- `DATABASE_URL`: PostgreSQL address. New tables are created at startup; existing ones are kept.
+- `DATABASE_URL`: PostgreSQL address. Add `?sslmode=disable` for a database without SSL on the same server. New tables are created at startup; existing ones are kept.
 - `JWT_SECRET`: long random text. It also protects the saved email and reCAPTCHA passwords, so after changing it you
   have to enter those again in the settings.
 - `SITE_URL`: your address, used in the sitemap and in links for search engines
