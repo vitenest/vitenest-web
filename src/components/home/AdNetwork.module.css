@@ -5,7 +5,7 @@
 
   padding: 104px 0;
   color: #f1f5fd;
-  background: #0b1424;
+  background: var(--night);
 }
 
 .layout {
@@ -19,7 +19,7 @@
   max-width: 44ch;
   margin-top: 16px;
   font-size: 1.0625rem;
-  color: #a7b4cb;
+  color: var(--night-text);
 }
 
 .layout a {
@@ -111,6 +111,17 @@
   0%, 40% { fill-opacity: 0.16; }
   50%, 70% { fill-opacity: 0.6; }
   100% { fill-opacity: 0.16; }
+}
+
+.caption {
+  font-family: var(--font-sans);
+  font-size: 18px;
+  font-weight: 550;
+  fill: var(--glow-blue);
+}
+
+.green {
+  fill: var(--glow-green);
 }
 
 .size {

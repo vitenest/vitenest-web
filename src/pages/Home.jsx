@@ -1,15 +1,24 @@
-import { Link, useNavigate } from 'react-router-dom';
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { Plus, Search } from 'lucide-react';
-import AppGrid from '../components/AppGrid';
 import AdNetwork from '../components/home/AdNetwork';
-import Doors from '../components/home/Doors';
+import AndroidApps from '../components/home/AndroidApps';
+import CategoryExplorer from '../components/home/CategoryExplorer';
 import Ideas from '../components/home/Ideas';
 import Steps from '../components/home/Steps';
+import Websites from '../components/home/Websites';
 import MessageForm from '../components/MessageForm';
 import Nest from '../components/Nest';
 import { useApi } from '../lib/api';
+import { isWebsite } from '../lib/kind';
 import styles from './Home.module.css';
+
+const LEGEND = [
+  ['website', 'Website', '#websites'],
+  ['android', 'Android app', '#android-apps'],
+  ['idea', 'Your idea', '#ideas'],
+];
 
 const FAQS = [
   ['Is everything really free?', 'Yes. Ads on our websites and apps pay for them, so there is nothing to buy.'],
@@ -23,9 +32,10 @@ export default function Home() {
   const { data: apps, error } = useApi('/api/apps');
   const { data: categories } = useApi('/api/categories');
 
-  // Featured apps come first, both in the nest and in the grid.
+  const [highlight, setHighlight] = useState();
+
+  // Featured tools come first in every section.
   const ordered = [...(apps ?? [])].sort((a, b) => b.isFeatured - a.isFeatured);
-  const usedCategories = (categories ?? []).filter((category) => apps?.some((app) => app.categoryId === category.id));
 
   function handleSearch(event) {
     event.preventDefault();
@@ -50,31 +60,37 @@ export default function Home() {
             <button className="btn-primary">Search</button>
           </form>
         </div>
-        <div className={styles.nest}>{(apps || error) && <Nest apps={ordered} />}</div>
+        <div>
+          <div className={styles.nest}>{(apps || error) && <Nest apps={ordered} highlight={highlight} />}</div>
+          <nav className={styles.legend} aria-label="What the colors mean">
+            {LEGEND.map(([kind, label, target]) => (
+              <a
+                key={kind}
+                href={target}
+                data-kind={kind}
+                onPointerEnter={() => setHighlight(kind)}
+                onPointerLeave={() => setHighlight()}
+                onFocus={() => setHighlight(kind)}
+                onBlur={() => setHighlight()}
+              >
+                {label}
+              </a>
+            ))}
+          </nav>
+        </div>
       </section>
 
       {error && <p role="alert" className="container error-message" style={{ marginTop: 32 }}>{error}</p>}
 
-      {ordered.length > 0 && (
-        <section className={`container ${styles.section}`}>
-          <div className={styles.heading}>
-            <h2 className="section-title">Tools and apps</h2>
-            <Link to="/tools">See all {apps.length}</Link>
-          </div>
-          <AppGrid apps={ordered.slice(0, 6)} />
-          {usedCategories.length > 0 && (
-            <nav className={styles.categories} aria-label="Categories">
-              {usedCategories.map((category) => (
-                <Link key={category.id} to={`/tools?category=${category.id}`}>{category.name}</Link>
-              ))}
-            </nav>
-          )}
-        </section>
+      {apps && (
+        <>
+          <CategoryExplorer apps={ordered} categories={categories ?? []} />
+          <Websites apps={ordered.filter(isWebsite)} />
+          <AndroidApps apps={ordered.filter((app) => !isWebsite(app))} />
+        </>
       )}
-
-      <Steps />
       <AdNetwork />
-      <Doors />
+      <Steps />
       <Ideas />
 
       <section className={`container ${styles.section} ${styles.columns}`}>

@@ -46,7 +46,7 @@
 .nest {
   display: grid;
   place-items: center;
-  height: 540px;
+  height: 500px;
   overflow: hidden;
   background: var(--nest);
   border-radius: 24px;
@@ -56,6 +56,42 @@
   width: 116%;
   margin: 0 -8%;
 }
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 8px;
+  margin-top: 12px;
+}
+
+.legend a {
+  --dot: var(--nest);
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 13px;
+  font-size: 0.9375rem;
+  color: var(--text-muted);
+  border-radius: 99px;
+  transition: background var(--speed), color var(--speed);
+}
+
+.legend a:hover {
+  color: var(--text);
+  background: var(--surface-sunken);
+}
+
+.legend a::before {
+  content: '';
+  width: 12px;
+  height: 13px;
+  background: var(--dot);
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+}
+
+.legend [data-kind='android'] { --dot: var(--leaf); }
+.legend [data-kind='idea'] { --dot: var(--yolk); }
 
 .search {
   display: flex;
@@ -95,33 +131,6 @@
 
 .section {
   padding-bottom: 88px;
-}
-
-.heading {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 24px;
-  margin-bottom: 20px;
-}
-
-.categories {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 20px;
-}
-
-.categories a {
-  padding: 6px 13px;
-  font-size: 0.9375rem;
-  color: var(--text-muted);
-  background: var(--surface-sunken);
-  border-radius: var(--radius-small);
-}
-
-.categories a:hover {
-  color: var(--text);
 }
 
 .columns {

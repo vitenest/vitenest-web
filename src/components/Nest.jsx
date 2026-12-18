@@ -5,21 +5,20 @@ import {
 } from 'lucide-react';
 import AppIcon, { isImage } from './AppIcon';
 import { HEXAGON } from './hexagon';
+import { isWebsite } from '../lib/kind';
 import styles from './Nest.module.css';
 
 const SPACING = 112;
 const RINGS = 3;
 const REACH = 240; // how far the pointer's glow spreads
 const MAX_APPS = 12;
-// Cells that light up in yellow or green when the wave reaches them.
-const SPARKS = { 9: '#fbbc04', 15: '#34a853', 22: '#34a853', 29: '#fbbc04' };
 const GLYPHS = [FileText, Image, QrCode, Music, Calculator, ScanLine, Type, Video, Palette, Lock, CodeXml, Languages, Camera];
 // Missing cells at the edge, so the nest looks grown and not stamped.
 const GAPS = new Set(['-3,0', '-3,1', '0,3', '3,-3', '-1,-2']);
 
 // Light that runs outwards through the gaps between cells, in three directions.
 const ROUTE = 'M0 64.700V129.300L56 161.700V226.300L112 258.700V340';
-const ROUTES = [['#fff', 0], ['#fbbc04', 120], ['#7ee2a0', 240]];
+const ROUTE_ANGLES = [0, 120, 240];
 
 /** Every cell, from the centre outwards. */
 const CELLS = (() => {
@@ -39,8 +38,9 @@ const CELLS = (() => {
 /**
  * The ViteNest signature: a honeycomb where each app owns a cell. Apps fill it
  * from the centre, and the next free cell is always open for a visitor's idea.
+ * `highlight` fades every cell of another kind: website, android or idea.
  */
-export default function Nest({ apps }) {
+export default function Nest({ apps, highlight }) {
   const svg = useRef(null);
   const navigate = useNavigate();
   const [active, setActive] = useState(null);
@@ -91,7 +91,7 @@ export default function Nest({ apps }) {
     const app = shown[index];
     if (app) {
       return (
-        <a className={styles.app} {...linkProps(cell, app.name, `/app/${app.appSlug}`)}>
+        <a className={`${styles.app} ${isWebsite(app) ? '' : styles.android}`} data-kind={isWebsite(app) ? 'website' : 'android'} {...linkProps(cell, app.name, `/app/${app.appSlug}`)}>
           <path d={HEXAGON} />
           {isImage(app.icon)
             ? <image href={app.icon} x={-28} y={-28} width={56} height={56} preserveAspectRatio="xMidYMid slice" className={styles.image} />
@@ -101,7 +101,7 @@ export default function Nest({ apps }) {
     }
     if (index === shown.length) {
       return (
-        <a className={styles.open} {...linkProps(cell, 'Your idea goes here', '/request')}>
+        <a className={styles.open} data-kind="idea" {...linkProps(cell, 'Your idea goes here', '/request')}>
           <path d={HEXAGON} />
           <g transform="translate(-21 -21)"><Plus size={42} strokeWidth={2.5} /></g>
         </a>
@@ -111,14 +111,14 @@ export default function Nest({ apps }) {
     return (
       <g className={styles.empty} aria-hidden="true">
         <path d={HEXAGON} />
-        <path d={HEXAGON} className={SPARKS[index] ? styles.spark : styles.ripple} style={{ animationDelay: `${1 + cell.ring * 0.35 + (index % 5) * 0.06}s`, '--spark': SPARKS[index] }} />
+        <path d={HEXAGON} className={styles.ripple} style={{ animationDelay: `${1 + cell.ring * 0.35 + (index % 5) * 0.06}s` }} />
         {Glyph && <g transform="translate(-16 -16)"><Glyph size={32} strokeWidth={1.75} /></g>}
       </g>
     );
   }
 
   return (
-    <svg ref={svg} className={styles.nest} viewBox="-400 -350 800 700" role="group" aria-label="The ViteNest collection">
+    <svg ref={svg} className={styles.nest} data-highlight={highlight} viewBox="-400 -350 800 700" role="group" aria-label="The ViteNest collection">
       {CELLS.map((cell, index) => (
         <g key={cell.key} transform={`translate(${cell.x} ${cell.y})`}>
           <g className={styles.enter} style={{ animationDelay: `${cell.ring * 130 + (index % 6) * 22}ms` }}>
@@ -127,8 +127,8 @@ export default function Nest({ apps }) {
         </g>
       ))}
       <g className={styles.routes} aria-hidden="true">
-        {ROUTES.map(([color, angle], index) => (
-          <path key={angle} d={ROUTE} pathLength="1" stroke={color} transform={`rotate(${angle})`} style={{ animationDelay: `${1 + index * 1.1}s` }} />
+        {ROUTE_ANGLES.map((angle, index) => (
+          <path key={angle} d={ROUTE} pathLength="1" transform={`rotate(${angle})`} style={{ animationDelay: `${1 + index * 1.1}s` }} />
         ))}
       </g>
       {active && (

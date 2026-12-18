@@ -20,6 +20,7 @@ local database in `.data` and prints a development login. Copy `.env.example` to
 | `npm test` | Server tests, with an in-memory database |
 | `npm run lint` | Code checks |
 | `npm run build` | Builds the website into `dist` |
+| `npm run demo` | Runs the built website with sample tools, on http://localhost:3100 |
 | `npm start` | Runs the server with the built website |
 
 ## Put it online

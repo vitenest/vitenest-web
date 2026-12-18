@@ -10,10 +10,10 @@ const ROWS = [
 /** Two drifting rows of ideas. Choosing one starts a request with it. */
 export default function Ideas() {
   return (
-    <section className={styles.ideas}>
+    <section id="ideas" className={styles.ideas}>
       <div className={`container ${styles.heading}`}>
         <div>
-          <h2 className="section-title">What should we build next?</h2>
+          <h2 className="section-title">What is missing from the nest?</h2>
           <p>Pick an idea to ask for it, or send us your own.</p>
         </div>
         <Link to="/request" className="btn-primary">Send your own</Link>

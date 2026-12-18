@@ -2,7 +2,7 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 72px;
-  padding-top: 24px;
+  padding-top: 104px;
   padding-bottom: 104px;
 }
 
@@ -60,14 +60,12 @@
 }
 
 [data-step='1'] .wedge {
-  fill: var(--nest);
-  stroke: var(--nest);
   transform: translate(calc(var(--x) * 0.11), calc(var(--y) * 0.11));
 }
 
 [data-step='2'] .wedge {
-  fill: var(--leaf);
-  stroke: var(--leaf);
+  fill: var(--nest);
+  stroke: var(--nest);
 }
 
 [data-step='1'] .outline, [data-step='2'] .outline {
@@ -137,6 +135,7 @@
   .steps {
     grid-template-columns: minmax(0, 1fr);
     gap: 0;
+    padding-top: 72px;
     padding-bottom: 72px;
   }
 

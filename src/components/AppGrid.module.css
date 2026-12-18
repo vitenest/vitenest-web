@@ -12,22 +12,12 @@
   color: var(--text);
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: 20px;
   transition: border-color var(--speed);
 }
 
 .card:hover {
   border-color: var(--hex-icon, var(--accent));
-}
-
-.card:nth-child(3n + 2) {
-  --hex: var(--yolk-soft);
-  --hex-icon: var(--yolk-text);
-}
-
-.card:nth-child(3n) {
-  --hex: var(--leaf-soft);
-  --hex-icon: var(--leaf-text);
 }
 
 .card > span:first-child > svg {
@@ -61,7 +51,8 @@
   margin-top: auto;
   padding-top: 16px;
   font-size: 0.875rem;
-  color: var(--text-muted);
+  font-weight: 550;
+  color: var(--hex-icon, var(--accent));
 }
 
 @media (max-width: 960px) {

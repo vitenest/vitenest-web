@@ -1,0 +1,45 @@
+.row, .row:hover {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px;
+  color: var(--text);
+  border-radius: 14px;
+  transition: background var(--speed);
+}
+
+.row:hover, .row:focus-visible {
+  background: var(--hex, var(--accent-soft));
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+}
+
+.text strong {
+  display: block;
+  font-weight: 600;
+}
+
+.text span {
+  display: block;
+  overflow: hidden;
+  font-size: 0.9375rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-muted);
+}
+
+.arrow {
+  flex-shrink: 0;
+  color: var(--hex-icon, var(--accent));
+  opacity: 0;
+  transform: translateX(-8px);
+  transition: opacity var(--speed), transform 0.3s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+.row:hover .arrow, .row:focus-visible .arrow {
+  opacity: 1;
+  transform: none;
+}

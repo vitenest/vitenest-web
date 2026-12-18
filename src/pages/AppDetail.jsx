@@ -4,6 +4,7 @@ import { Helmet } from 'react-helmet-async';
 import { ArrowLeft, ExternalLink, FileText, X } from 'lucide-react';
 import HexIcon from '../components/HexIcon';
 import { useApi } from '../lib/api';
+import { kindClass } from '../lib/kind';
 import NotFound from './NotFound';
 import styles from './AppDetail.module.css';
 
@@ -35,7 +36,7 @@ export default function AppDetail() {
 
       <div className={`container ${styles.hero}`}>
         <Link to="/tools" className={styles.back}><ArrowLeft size={16} /> All tools</Link>
-        <header className={styles.header}>
+        <header className={`${styles.header} ${kindClass(app)}`}>
           <HexIcon icon={app.icon} size={88} />
           <div>
             <h1>{app.name}</h1>

@@ -4,7 +4,7 @@ import styles from './AdNetwork.module.css';
 
 const BEAMS = [
   { color: 'var(--glow-blue)', d: 'M300 124C300 182 146 140 146 216' },
-  { color: 'var(--yolk)', d: 'M300 124V300' },
+  { color: 'var(--glow-blue)', d: 'M300 124V300' },
   { color: 'var(--glow-green)', d: 'M300 124C300 182 490 140 490 206' },
 ];
 
@@ -50,7 +50,8 @@ export default function AdNetwork() {
           <rect x={12} y={216} width={268} height={196} rx={14} className={styles.screen} />
           {[30, 44, 58].map((x) => <circle key={x} cx={x} cy={234} r={4} className={styles.line} />)}
           <Slot beam={0} x={28} y={252} width={236} height={40} label="728×90" />
-          <Lines x={28} y={312} widths={[180, 210, 150, 196]} />
+          <Lines x={28} y={312} widths={[160, 140, 150, 120]} />
+          <text x={12} y={438} className={styles.caption}>Website</text>
 
           <rect x={206} y={300} width={188} height={226} rx={16} className={styles.screen} />
           <Slot beam={1} x={222} y={318} width={156} height={122} label="300×250" />
@@ -59,6 +60,7 @@ export default function AdNetwork() {
           <rect x={428} y={206} width={124} height={236} rx={20} className={styles.screen} />
           <Lines x={444} y={234} widths={[92, 70, 86, 60, 90, 74, 48]} />
           <Slot beam={2} x={438} y={384} width={104} height={42} label="320×50" />
+          <text x={490} y={468} textAnchor="middle" className={`${styles.caption} ${styles.green}`}>Android app</text>
         </svg>
       </div>
     </section>

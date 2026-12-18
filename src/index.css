@@ -6,6 +6,8 @@
   --yolk: #fbbc04;
   --leaf: #34a853;
   --ink: #17171c;
+  --night: #0b1424;
+  --night-text: #a7b4cb;
 
   --bg: #ffffff;
   --surface: #ffffff;
@@ -37,6 +39,10 @@
   --radius-small: 9px;
   --font-sans: 'Hanken Grotesk Variable', system-ui, sans-serif;
   --speed: 0.18s ease;
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 html.dark {
@@ -164,6 +170,12 @@ textarea {
 }
 
 /* ── Shared building blocks ─────────────────────────────── */
+
+/* Icons are blue for websites. This makes them green for Android apps. */
+.is-android {
+  --hex: var(--leaf-soft);
+  --hex-icon: var(--leaf-text);
+}
 
 .container {
   width: 100%;

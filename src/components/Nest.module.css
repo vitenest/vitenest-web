@@ -50,20 +50,9 @@
   14% { opacity: 0.55; }
 }
 
-.empty > .spark {
-  fill: var(--spark);
-  stroke: var(--spark);
-  transform: scale(0);
-  animation: spark 5s cubic-bezier(0.3, 0.9, 0.3, 1) infinite;
-}
-
-@keyframes spark {
-  0%, 40%, 100% { transform: scale(0); }
-  12%, 28% { transform: scale(1); }
-}
-
 .routes path {
   fill: none;
+  stroke: #fff;
   stroke-width: 4;
   stroke-linecap: round;
   stroke-dasharray: 0.14 2;
@@ -85,6 +74,20 @@
   stroke: #fff;
 }
 
+.android {
+  color: #188038;
+}
+
+.app, .open {
+  transition: opacity 0.25s;
+}
+
+.nest[data-highlight='website'] [data-kind]:not([data-kind='website']),
+.nest[data-highlight='android'] [data-kind]:not([data-kind='android']),
+.nest[data-highlight='idea'] [data-kind]:not([data-kind='idea']) {
+  opacity: 0.3;
+}
+
 .image {
   clip-path: inset(0 round 14px);
 }
@@ -103,8 +106,13 @@
 }
 
 .app:hover > path, .app:focus-visible > path {
-  fill: var(--yolk);
-  stroke: var(--yolk);
+  fill: #d6e6ff;
+  stroke: #d6e6ff;
+}
+
+.android:hover > path, .android:focus-visible > path {
+  fill: #cdeed7;
+  stroke: #cdeed7;
 }
 
 .open:hover > path, .open:focus-visible > path {
