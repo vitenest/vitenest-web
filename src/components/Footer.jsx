@@ -44,7 +44,8 @@ export default function Footer() {
         ))}
       </div>
       <p className={`container ${styles.copyright}`}>
-        &copy; {new Date().getFullYear()} ViteNest. All rights reserved.
+        &copy; {new Date().getFullYear()} ViteNest, a sub-brand of Vite International. All rights reserved.
+        <span>Developed by <a href="https://viterank.com" target="_blank" rel="noopener">Viterank</a></span>
       </p>
     </footer>
   );
