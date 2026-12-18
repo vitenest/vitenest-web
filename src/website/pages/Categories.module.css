@@ -3,13 +3,13 @@
 }
 
 .group h2 {
-  margin-bottom: 8px;
+  margin-bottom: 14px;
 }
 
 .grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  column-gap: 48px;
+  gap: 12px;
 }
 
 .category {
@@ -17,9 +17,11 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 20px;
-  padding: 16px 0;
+  padding: 20px 22px;
   color: var(--text);
-  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  border: 1px solid transparent;
+  border-radius: 18px;
 }
 
 .category:hover {

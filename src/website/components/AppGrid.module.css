@@ -11,7 +11,7 @@
   padding: 24px;
   color: var(--text);
   background: var(--surface);
-  border: 1px solid var(--border);
+  border: 1px solid transparent;
   border-radius: 20px;
   transition: border-color var(--speed);
 }
@@ -64,5 +64,27 @@
 @media (max-width: 620px) {
   .grid {
     grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  /* Icon on the left: more tools fit on a phone. */
+  .card, .card:hover {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 16px;
+    align-items: start;
+    padding: 18px;
+  }
+
+  .card > span:first-child {
+    grid-row: 1 / span 3;
+  }
+
+  .card h3 {
+    margin-top: 0;
+  }
+
+  .kind {
+    padding-top: 8px;
   }
 }

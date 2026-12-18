@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
+import TabBar from './components/TabBar';
 import Home from './pages/Home';
 import ToolCatalog from './pages/ToolCatalog';
 import Categories from './pages/Categories';
@@ -37,6 +38,7 @@ function PublicLayout() {
       <Navbar />
       <Outlet />
       <Footer />
+      <TabBar />
     </>
   );
 }

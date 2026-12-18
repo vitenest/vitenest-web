@@ -1,13 +1,17 @@
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
-  gap: 36px 28px;
+  gap: 16px;
   list-style: none;
 }
 
 .card, .card:hover {
   display: block;
+  height: 100%;
+  padding: 20px;
   color: var(--text);
+  background: var(--surface);
+  border-radius: 20px;
 }
 
 .card img {

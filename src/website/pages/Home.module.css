@@ -145,16 +145,19 @@
 .columns {
   display: grid;
   grid-template-columns: 1.5fr 1fr;
-  gap: 80px;
+  gap: 48px;
   align-items: start;
 }
 
 .columns > div:first-child h2 {
-  margin-bottom: 8px;
+  margin-bottom: 20px;
 }
 
 .faq {
-  border-bottom: 1px solid var(--border);
+  margin-top: 10px;
+  padding: 0 20px;
+  background: var(--surface);
+  border-radius: 16px;
 }
 
 .faq summary {
@@ -188,22 +191,82 @@
   color: var(--text-muted);
 }
 
+.newsletter {
+  padding: 32px;
+  background: var(--surface);
+  border-radius: 24px;
+}
+
 .newsletter > p {
   margin: 8px 0 20px;
   color: var(--text-muted);
 }
 
+/* On tablets and phones the whole top of the page is one blue surface. */
 @media (max-width: 900px) {
   .hero {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 36px;
-    padding-top: 28px;
-    padding-bottom: 64px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    gap: 28px;
+    width: calc(100% - 24px);
+    margin-top: 4px;
+    margin-bottom: 64px;
+    padding: 36px 32px;
+    overflow: hidden;
+    color: #fff;
+    background: linear-gradient(165deg, #0f55c4, var(--nest) 55%, #2b80f5);
+    border-radius: 32px;
+  }
+
+  .heroText > p {
+    color: #fff;
+  }
+
+  .search {
+    color: #535b70;
+    background: #fff;
+    border-color: transparent;
+  }
+
+  /* The field needs the room more than the icon. */
+  .search > svg {
+    display: none;
+  }
+
+  .search input {
+    padding-inline: 4px;
+    color: var(--ink);
+  }
+
+  .search input::placeholder {
+    color: #535b70;
+  }
+
+  .search button, .search button:hover {
+    color: var(--ink);
+    background: var(--yolk);
   }
 
   .nest {
     height: auto;
-    aspect-ratio: 1.1;
+    overflow: visible;
+    background: none;
+    border-radius: 0;
+  }
+
+  .nest > svg {
+    width: 124%;
+    margin: -4% -12%;
+  }
+
+  .legend a, .legend a:hover {
+    padding: 6px 13px;
+    color: #fff;
+    background: rgba(9, 42, 102, 0.34);
+  }
+
+  /* The same colors as the cells above. */
+  .legend a::before {
+    background: var(--tile, var(--yolk));
   }
 
   .section {
@@ -212,6 +275,48 @@
 
   .columns {
     grid-template-columns: minmax(0, 1fr);
-    gap: 48px;
+    gap: 32px;
+  }
+}
+
+@media (max-width: 700px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    margin-bottom: 56px;
+    padding: 36px 20px 24px;
+    text-align: center;
+    background: linear-gradient(175deg, #0f55c4, var(--nest) 45%, #2b80f5);
+  }
+
+  .hero h1 {
+    font-size: clamp(2.125rem, 10.5vw, 2.875rem);
+    font-weight: 700;
+  }
+
+  .heroText > p {
+    margin: 14px auto 24px;
+  }
+
+  .search {
+    max-width: none;
+    padding: 6px 6px 6px 16px;
+    border-radius: 18px;
+  }
+
+  .search button {
+    border-radius: 13px;
+  }
+
+  .nest > svg {
+    margin-top: 3%;
+  }
+
+  .newsletter {
+    padding: 26px 22px;
+  }
+
+  .newsletter button {
+    width: 100%;
   }
 }

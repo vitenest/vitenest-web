@@ -1,15 +1,17 @@
 .logo {
-  --blue: #4285f4;
-  --yellow: #f9ab00; /* a little deeper than the icon's, so it reads on white */
-  font-weight: 750;
+  --blue: #1a6fe8;
+  --yellow: #f2a000; /* deeper than the V's, so thin letters read on a light page */
+  position: relative;
+  display: inline-block;
+  font-weight: 800;
   line-height: 1.2;
-  letter-spacing: -0.035em;
+  letter-spacing: -0.04em;
   white-space: nowrap;
   color: var(--blue);
 }
 
 .onDark, :global(html.dark) .logo {
-  --blue: #6ba1f8;
+  --blue: #6ba6ff;
   --yellow: #fbbc04;
 }
 
@@ -17,9 +19,13 @@
   color: var(--yellow);
 }
 
-/* The letter is painted in two colors: its dot and its stem. */
-.dot {
-  color: transparent;
-  background: linear-gradient(#34a853 0 0.43em, var(--blue) 0.43em);
-  background-clip: text;
+/* As tall as a capital letter. */
+.mark {
+  height: 0.74em;
+  margin-right: -0.045em;
+  overflow: visible;
 }
+
+.left { fill: var(--blue); stroke: var(--blue); }
+.right { fill: #fbbc04; stroke: #fbbc04; }
+.fold { fill: #34a853; stroke: #34a853; }

@@ -76,3 +76,14 @@
     grid-column: 1 / -1;
   }
 }
+
+/* Room for the bar at the bottom of phones. */
+@media (max-width: 700px) {
+  .grid {
+    padding-top: 48px;
+  }
+
+  .copyright {
+    padding-bottom: calc(112px + env(safe-area-inset-bottom));
+  }
+}

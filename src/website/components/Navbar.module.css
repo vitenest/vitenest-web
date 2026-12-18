@@ -89,7 +89,7 @@
   }
 
   .logo, .logo:hover {
-    font-size: 1.625rem;
+    font-size: 1.75rem;
   }
 
   .menuButton {
@@ -110,8 +110,9 @@
     align-items: stretch;
     gap: 0;
     padding: 4px 24px 24px;
-    background: var(--bg);
-    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    border-radius: 0 0 24px 24px;
+    box-shadow: var(--shadow-lifted);
   }
 
   .open {

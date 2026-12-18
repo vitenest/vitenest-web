@@ -22,7 +22,7 @@
   font-weight: 550;
   white-space: nowrap;
   color: var(--text-muted);
-  background: var(--surface-sunken);
+  background: var(--surface);
   border-radius: 99px;
   transition: color var(--speed), background var(--speed);
 }
@@ -46,5 +46,6 @@
 @media (max-width: 620px) {
   .filters {
     grid-template-columns: minmax(0, 1fr);
+    margin-bottom: 20px;
   }
 }

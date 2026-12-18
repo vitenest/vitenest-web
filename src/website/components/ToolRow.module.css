@@ -53,6 +53,17 @@
   transform: none;
 }
 
+@media (max-width: 900px) {
+  .text > span {
+    display: -webkit-box;
+    white-space: normal;
+    line-height: 1.4;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+}
+
 @media (max-width: 620px) {
   .text em {
     display: block;
