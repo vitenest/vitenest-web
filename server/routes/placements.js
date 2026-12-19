@@ -5,9 +5,12 @@
  */
 import crypto from 'node:crypto';
 import { Router } from 'express';
+import { needsPage } from '../../shared/places.js';
+import { addPlace, addStandardPlaces } from '../db.js';
 import { receiveMedia } from '../storage.js';
 import { HttpError, bad, dateOrNull, domainName, httpUrl, integer, oneOf, slugify, text } from '../validate.js';
 
+const SCAN_MINUTES = 30;
 const newSiteKey = () => `vn_${crypto.randomBytes(12).toString('hex')}`;
 
 const toSite = (row) => ({
@@ -18,12 +21,14 @@ const toSite = (row) => ({
   siteKey: row.site_key,
   allowLocalhost: row.allow_localhost,
   isActive: row.is_active,
+  found: row.found, // keys of the places seen on the website
   createdAt: row.created_at,
 });
 
 const toSlot = (row) => ({
   id: row.id,
   siteId: row.site_id,
+  place: row.place,
   name: row.name,
   slotKey: row.slot_key,
   width: row.width,
@@ -155,9 +160,12 @@ export function adminPlacements(db, storage) {
         ...toSite(site),
         slots: slots.rows
           .filter((slot) => slot.site_id === site.id)
-          .map((slot) => ({ ...toSlot(slot), ...totals('slot_id', slot.id) })),
+          .map((slot) => {
+            const own = creatives.rows.find((ad) => ad.own_slot === slot.id);
+            return { ...toSlot(slot), ad: own ? toCreative(own) : null, ...totals('slot_id', slot.id) };
+          }),
       })),
-      creatives: creatives.rows.map((ad) => ({
+      creatives: creatives.rows.filter((ad) => !ad.own_slot).map((ad) => ({
         ...toCreative(ad),
         slotIds: placements.rows.filter((p) => p.ad_id === ad.id).map((p) => p.slot_id),
         ...totals('ad_id', ad.id),
@@ -167,11 +175,15 @@ export function adminPlacements(db, storage) {
 
   router.post('/sites', async (req, res) => {
     const site = { id: crypto.randomUUID(), site_key: newSiteKey(), ...readSite(req.body) };
-    res.status(201).json(toSite(await insert(db, 'ad_sites', site)));
+    const row = await insert(db, 'ad_sites', site);
+    await addStandardPlaces(db);
+    res.status(201).json(toSite(row));
   });
 
   router.put('/sites/:id', async (req, res) => {
-    res.json(toSite(await update(db, 'ad_sites', req.params.id, readSite(req.body))));
+    const row = await update(db, 'ad_sites', req.params.id, readSite(req.body));
+    await addStandardPlaces(db); // an app may have become a website
+    res.json(toSite(row));
   });
 
   router.post('/sites/:id/new-key', async (req, res) => {
@@ -180,6 +192,74 @@ export function adminPlacements(db, storage) {
 
   router.delete('/sites/:id', async (req, res) => {
     await db.query('DELETE FROM ad_sites WHERE id = $1', [req.params.id]);
+    res.json({ success: true });
+  });
+
+  // Opens the website with a token. The script there then reports which places the page has.
+  router.post('/sites/:id/scan', async (req, res) => {
+    const token = crypto.randomBytes(16).toString('hex');
+    const { rows } = await db.query(
+      `UPDATE ad_sites SET scan_token = $2, scan_until = NOW() + INTERVAL '${SCAN_MINUTES} minutes', found = '[]'
+       WHERE id = $1 AND kind = 'website' RETURNING *`,
+      [req.params.id, token],
+    );
+    if (!rows[0]) throw new HttpError(404, 'Website not found');
+    if (!rows[0].is_active) throw bad('Turn on “Show ads” for this website first');
+    res.json({ url: `https://${rows[0].domain}/#vitenest-scan=${token}` });
+  });
+
+  router.post('/sites/:id/places', async (req, res) => {
+    const name = text(req.body.name, 'Name', { required: true, max: 80 });
+    const placement = oneOf(req.body.placement, ['manual', 'selector'], 'Where it shows');
+    const selector = text(req.body.selector, 'Page element', { max: 300, required: placement === 'selector' });
+    const position = oneOf(req.body.position || 'after', ['before', 'prepend', 'append', 'after'], 'Position');
+    const site = await db.query("SELECT 1 FROM ad_sites WHERE id = $1 AND kind = 'website'", [req.params.id]);
+    if (!site.rows[0]) throw new HttpError(404, 'Website not found');
+
+    const { rows } = await db.query('SELECT place, slot_key FROM ad_slots WHERE site_id = $1', [req.params.id]);
+    const taken = new Set(rows.flatMap((row) => [row.place, row.slot_key]));
+    const base = slugify(name) || 'place';
+    let key = base;
+    for (let n = 2; taken.has(key) || taken.has(`${key}-desktop`); n++) key = `${base}-${n}`;
+    await db.tx((tx) => addPlace(tx, req.params.id, { key, name, placement, selector, position }));
+    res.status(201).json({ place: key });
+  });
+
+  router.delete('/sites/:id/places/:place', async (req, res) => {
+    await db.query("DELETE FROM ad_slots WHERE site_id = $1 AND place = $2 AND place <> ''", [req.params.id, req.params.place]);
+    res.json({ success: true });
+  });
+
+  // The ad of one place on one device. Without code or media the place becomes empty.
+  router.put('/slots/:id/ad', async (req, res) => {
+    const { rows: [slot] } = await db.query("SELECT * FROM ad_slots WHERE id = $1 AND place <> ''", [req.params.id]);
+    if (!slot) throw new HttpError(404, 'This ad place no longer exists');
+    const { body } = req;
+    const size = {
+      width: integer(body.width, 'Width', { min: 1, max: 4000, fallback: null }),
+      height: integer(body.height, 'Height', { min: 1, max: 4000, fallback: null }),
+    };
+    if (slot.place === 'whole-page' && body.kind !== 'code') throw bad('This place only takes ad code');
+    const content = body.kind === 'code' ? body.code : body.mediaUrl;
+    const isEmpty = typeof content !== 'string' || !content.trim();
+    const ad = isEmpty ? null : {
+      ...readCreative({
+        ...body,
+        name: `${slot.name}, ${slot.device}`,
+        renderMode: needsPage(slot.place, body.code ?? '') ? 'direct' : 'iframe',
+        weight: 1, startsAt: null, endsAt: null,
+      }),
+      own_slot: slot.id,
+    };
+
+    await db.tx(async (tx) => {
+      await update(tx, 'ad_slots', slot.id, size);
+      const { rows: [old] } = await tx.query('SELECT id FROM ad_creatives WHERE own_slot = $1', [slot.id]);
+      if (!ad) return tx.query('DELETE FROM ad_creatives WHERE own_slot = $1', [slot.id]);
+      if (old) return update(tx, 'ad_creatives', old.id, ad);
+      const created = await insert(tx, 'ad_creatives', { id: crypto.randomUUID(), ...ad });
+      return assignSlots(tx, created.id, [slot.id]);
+    });
     res.json({ success: true });
   });
 

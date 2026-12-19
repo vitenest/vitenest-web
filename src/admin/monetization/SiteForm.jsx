@@ -11,8 +11,8 @@ export default function SiteForm({ site, onClose, onSaved }) {
 
   return (
     <FormModal
-      title={site ? `Edit ${site.name}` : 'Connect a website or app'}
-      saveLabel={site ? 'Save' : 'Create and get key'}
+      title={site ? `Edit ${site.name}` : 'Add a website or app'}
+      saveLabel={site ? 'Save' : 'Add'}
       onClose={onClose}
       onSave={async () => {
         const saved = await api(`/api/admin/placements/sites${site ? `/${site.id}` : ''}`, {

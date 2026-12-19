@@ -3,7 +3,7 @@
  *
  *   <script async src="https://vitenest.com/embed.js" data-site="vn_..."></script>
  *
- * Slots, sizes, positions and ads are all controlled from the admin panel.
+ * Places, sizes and ads are all controlled from the admin panel.
  * Plain ES5-style browser code: it runs on other people's pages, unbuilt.
  */
 (function () {
@@ -21,6 +21,15 @@
   var base = new URL(script.src, location.href).origin + '/embed/' + encodeURIComponent(siteKey);
   var autoPlaced = {};
 
+  // "Find ad places" opens the website with a token. This tab then shows the places instead of ads.
+  var scanToken = (location.hash.match(/vitenest-scan=([a-f0-9]+)/) || [])[1];
+  var isScan = false;
+  var found = {};
+  try {
+    if (scanToken) sessionStorage.setItem('vitenest-scan', scanToken);
+    else scanToken = sessionStorage.getItem('vitenest-scan');
+  } catch { /* storage is off: only this page is checked */ }
+
   function log(message) {
     console.warn('[ViteNest] ' + message);
   }
@@ -36,8 +45,9 @@
   }
 
   function matchesDevice(slot) {
-    var isMobile = window.innerWidth < 768;
-    return slot.device === 'all' || (slot.device === 'mobile') === isMobile;
+    var width = window.innerWidth;
+    var device = width < 768 ? 'mobile' : width < 1024 ? 'tablet' : 'desktop';
+    return slot.device === 'all' || slot.device === device;
   }
 
   /** Scripts added through innerHTML never run, so each one is rebuilt, in order. */
@@ -120,7 +130,8 @@
       if (navigator.sendBeacon) navigator.sendBeacon(url);
       else fetch(url, { method: 'POST', mode: 'no-cors', keepalive: true });
     }
-    if (!window.IntersectionObserver) return send();
+    // Code for the whole page has no spot of its own to scroll to.
+    if (slot.place === 'whole-page' || !window.IntersectionObserver) return send();
     var observer = new IntersectionObserver(function (entries) {
       if (!entries.some(function (entry) { return entry.isIntersecting; })) return;
       observer.disconnect();
@@ -129,10 +140,22 @@
     observer.observe(box);
   }
 
+  /** Shown instead of an ad while looking for places. */
+  function showPlace(host, slot) {
+    var size = slot.width && slot.height ? ' (' + slot.width + ' \u00d7 ' + slot.height + ')' : '';
+    var box = document.createElement('div');
+    box.textContent = 'Ad place: ' + (slot.name || slot.key) + size;
+    box.style.cssText = 'box-sizing:border-box;display:flex;align-items:center;justify-content:center;margin:0 auto;padding:8px;' +
+      'max-width:100%;width:' + (slot.width ? slot.width + 'px' : '100%') + ';height:' + (slot.height || 60) + 'px;' +
+      'font:600 14px/1.3 sans-serif;text-align:center;color:#174ea6;background:#e8f0fe;border:2px dashed #1a73e8';
+    host.appendChild(box);
+  }
+
   function fill(host, slot) {
-    if (host.getAttribute('data-vitenest-filled')) return;
+    if (host.getAttribute('data-vitenest-filled') || !matchesDevice(slot)) return;
     host.setAttribute('data-vitenest-filled', 'true');
-    if (!slot.ads.length || !matchesDevice(slot)) return;
+    if (isScan && slot.place !== 'whole-page') return showPlace(host, slot);
+    if (isScan || !slot.ads.length) return;
 
     var ad = pick(slot.ads);
     var box = document.createElement('div');
@@ -150,6 +173,82 @@
     }
     countWhenSeen(box, slot, ad);
   }
+
+  // ── Finding the spot for a standard place ──────────────────
+
+  var FOOTER = 'footer,[role="contentinfo"],#footer,.footer,.site-footer';
+
+  /** Visible elements, without those inside "skip" or inside an ad. */
+  function all(selector, skip) {
+    return Array.prototype.filter.call(document.querySelectorAll(selector), function (el) {
+      return el.getClientRects().length && !(el.parentElement && el.parentElement.closest('[data-vitenest-filled],' + skip));
+    });
+  }
+
+  function isRow(el) {
+    var style = getComputedStyle(el);
+    return /grid/.test(style.display) || (/flex/.test(style.display) && !/^column/.test(style.flexDirection));
+  }
+
+  /** An ad next to a column would become a column too, so go up until it gets a line of its own. */
+  function outOfRow(el) {
+    while (el.parentElement && el.parentElement !== document.body && isRow(el.parentElement)) el = el.parentElement;
+    return el;
+  }
+
+  function atEndOf(el) {
+    return isRow(el) && el !== document.body ? [outOfRow(el), 'afterend'] : [el, 'beforeend'];
+  }
+
+  function isFloating(el) {
+    for (; el && el !== document.body; el = el.parentElement) {
+      if (/fixed|absolute/.test(getComputedStyle(el).position)) return true;
+    }
+    return false;
+  }
+
+  /** The longest run of real paragraphs on the page. */
+  function paragraphs() {
+    var groups = [];
+    all('p', 'header,footer,nav,aside,' + FOOTER).forEach(function (p) {
+      if (p.textContent.trim().length < 60) return;
+      var group = groups.filter(function (g) { return g[0].parentElement === p.parentElement; })[0];
+      if (group) group.push(p);
+      else groups.push([p]);
+    });
+    return groups.sort(function (a, b) { return b.length - a.length; })[0] || [];
+  }
+
+  /** Each returns [element, where to insert], or nothing when the page has no such spot. */
+  var SPOTS = {
+    'top': function () {
+      var header = all('header,[role="banner"],#header,.header,.site-header,nav', 'article,main,aside,section,' + FOOTER)[0];
+      if (header && !isFloating(header)) return [outOfRow(header), 'afterend'];
+      var main = all('main,[role="main"],#main,#content', 'article')[0];
+      return [main && !isRow(main) ? main : document.body, 'afterbegin'];
+    },
+    'in-text': function () {
+      var text = paragraphs();
+      if (text.length >= 4) return [text[Math.ceil(text.length / 2) - 1], 'afterend'];
+    },
+    'after-content': function () {
+      var first = paragraphs()[0];
+      var article = first && first.closest('article');
+      var main = article || all('main,[role="main"],#main,#content', 'article')[0] || (first && first.parentElement);
+      if (main && main !== document.body) return atEndOf(main);
+    },
+    'sidebar': function () {
+      var side = all('aside,[role="complementary"],#sidebar,.sidebar,#secondary', 'article,header,' + FOOTER)[0];
+      if (side) return atEndOf(side);
+    },
+    'footer': function () {
+      var footer = all(FOOTER, 'article,aside,blockquote').pop();
+      if (!footer) return [document.body, 'beforeend'];
+      for (var outer; (outer = footer.parentElement.closest(FOOTER));) footer = outer;
+      return [outOfRow(footer), 'beforebegin'];
+    },
+    'whole-page': function () { return [document.body, 'beforeend']; },
+  };
 
   function makeSticky(slot) {
     var atTop = slot.placement === 'sticky_top';
@@ -170,12 +269,19 @@
   }
 
   function placeAutomatically(slot) {
-    var existing = autoPlaced[slot.key];
+    var id = slot.place || slot.key;
+    var existing = autoPlaced[id];
     if (existing && existing.isConnected) return;
-    if (!slot.ads.length || !matchesDevice(slot)) return;
+    if (!(isScan || slot.ads.length) || !matchesDevice(slot)) return;
 
     var host;
-    if (slot.placement === 'selector') {
+    if (slot.placement === 'auto') {
+      var spot = SPOTS[slot.place] && SPOTS[slot.place]();
+      if (!spot) return;
+      host = document.createElement('div');
+      if (slot.place !== 'whole-page') host.style.cssText = 'clear:both;width:100%;margin:20px 0';
+      spot[0].insertAdjacentElement(spot[1], host);
+    } else if (slot.placement === 'selector') {
       var target;
       try {
         target = document.querySelector(slot.selector);
@@ -191,18 +297,43 @@
     } else {
       host = makeSticky(slot);
     }
-    autoPlaced[slot.key] = host;
+    autoPlaced[id] = host;
+    found[id] = true;
     fill(host, slot);
   }
 
   function scan(slots) {
     slots.forEach(function (slot) {
-      var name = window.CSS && CSS.escape ? CSS.escape(slot.key) : slot.key;
+      var name = window.CSS && CSS.escape ? CSS.escape(slot.place || slot.key) : slot.place || slot.key;
       document.querySelectorAll('[data-vitenest-slot="' + name + '"]').forEach(function (host) {
         fill(host, slot);
       });
       if (slot.placement !== 'manual') placeAutomatically(slot);
     });
+    if (isScan) reportPlaces();
+  }
+
+  var reported = '';
+  var notice;
+  function reportPlaces() {
+    document.querySelectorAll('[data-vitenest-slot]').forEach(function (host) {
+      found[host.getAttribute('data-vitenest-slot')] = true;
+    });
+    var names = Object.keys(found).join(',');
+    if (names === reported) return;
+    reported = names;
+    fetch(base + '/found?token=' + scanToken + '&places=' + encodeURIComponent(names), { method: 'POST' }).then(function (res) {
+      if (!notice) {
+        notice = document.createElement('div');
+        notice.setAttribute('role', 'status');
+        notice.style.cssText = 'position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:2147483001;box-sizing:border-box;' +
+          'width:max-content;max-width:calc(100% - 24px);padding:12px 18px;border-radius:10px;font:500 14px/1.5 sans-serif;color:#fff;background:#0c0e14';
+        document.body.appendChild(notice);
+      }
+      notice.textContent = res.ok
+        ? 'Ad places on this page: ' + names.split(',').length + '. Open other pages too, such as an article, then go back to the ad manager.'
+        : 'This check has ended. Click \u201cFind ad places\u201d in the ad manager again.';
+    }).catch(function (err) { log(err.message); });
   }
 
   function start(slots) {
@@ -215,10 +346,12 @@
     }).observe(document.body, { childList: true, subtree: true });
   }
 
-  fetch(base)
+  fetch(base + (scanToken ? '?scan=' + scanToken : ''))
     .then(function (res) {
       return res.json().then(function (data) {
         if (!res.ok) throw new Error(data.error);
+        isScan = data.scan === true;
+        if (scanToken && !isScan) try { sessionStorage.removeItem('vitenest-scan'); } catch { /* nothing was stored */ }
         return data;
       });
     })

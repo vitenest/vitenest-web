@@ -1,12 +1,15 @@
 import { useState } from 'react';
-import { Code, Pause, Pencil, Play, Plus, Trash2, Video } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
+import { Code, Megaphone, Pause, Pencil, Play, Plus, Trash2, Video } from 'lucide-react';
+import { AD_DEVICES } from '../../../shared/places';
 import { api, useApi } from '../../common/api';
 import { Badge, Loaded, PageHeader } from '../ui';
 import CreativeForm from './CreativeForm';
 import InstallCode from './InstallCode';
 import SiteForm from './SiteForm';
+import SitePlaces from './SitePlaces';
 import SlotForm from './SlotForm';
-import { DEVICES, placementLabel, sizeLabel } from './sizes';
+import { DEVICES, placementLabel, placesOf, sizeLabel } from './sizes';
 import styles from '../Admin.module.css';
 import own from './Monetization.module.css';
 
@@ -29,7 +32,12 @@ function RowButtons({ name, onEdit, onDelete, children }) {
   );
 }
 
-function Site({ site, creatives, open, remove }) {
+function Site({ site, creatives, open, remove, openPlaces }) {
+  const isApp = site.kind === 'app';
+  const places = isApp ? [] : placesOf(site);
+  const slots = site.slots.filter((slot) => isApp || !slot.place); // ad places have their own screen
+  const running = (device) => places.filter((place) => place.slots.some((slot) => slot.device === device && slot.ad?.isActive)).length;
+
   return (
     <section className={`panel ${own.site}`}>
       <div className={own.siteHeader}>
@@ -38,7 +46,9 @@ function Site({ site, creatives, open, remove }) {
           <p>{site.kind === 'website' ? site.domain : `Mobile app${site.domain ? `, ${site.domain}` : ''}`}</p>
         </div>
         <button className="btn-secondary" onClick={() => open({ type: 'install', siteId: site.id })}><Code size={16} /> Get code</button>
-        <button className="btn-secondary" onClick={() => open({ type: 'slot', siteId: site.id })}><Plus size={16} /> Add slot</button>
+        {isApp
+          ? <button className="btn-secondary" onClick={() => open({ type: 'slot', siteId: site.id })}><Plus size={16} /> Add slot</button>
+          : <button className="btn-primary" onClick={openPlaces}><Megaphone size={16} /> Manage ads</button>}
         <div className={styles.rowActions}>
           <RowButtons
             name={site.name}
@@ -48,16 +58,22 @@ function Site({ site, creatives, open, remove }) {
         </div>
       </div>
 
-      {site.slots.length === 0 ? (
+      {!isApp && (
+        <p className={own.empty}>
+          {places.length} ad places. Ads running: {AD_DEVICES.map(([device, label]) => `${label} ${running(device)}`).join(', ')}.
+        </p>
+      )}
+      {isApp && slots.length === 0 && (
         <p className={own.empty}>No slots yet. A slot sets where an ad shows and how big it is.</p>
-      ) : (
+      )}
+      {slots.length > 0 && (
         <div className={styles.tableWrap}>
           <table className={styles.table}>
             <thead>
               <tr><th>Slot</th><th>Size</th><th>Where</th><th>Ads</th><th>Views</th><th>Clicks</th><th><span className="visually-hidden">Actions</span></th></tr>
             </thead>
             <tbody>
-              {site.slots.map((slot) => {
+              {slots.map((slot) => {
                 const ads = creatives.filter((ad) => ad.slotIds.includes(slot.id));
                 return (
                   <tr key={slot.id}>
@@ -162,11 +178,17 @@ function Creatives({ creatives, sites, open, remove, toggle }) {
 
 export default function Monetization() {
   const request = useApi(BASE);
+  const [params, setParams] = useSearchParams();
   const [tab, setTab] = useState('sites');
   const [dialog, setDialog] = useState(null);
   const { sites, creatives } = request.data ?? { sites: [], creatives: [] };
   const close = () => setDialog(null);
   const dialogSite = sites.find((site) => site.id === dialog?.siteId);
+
+  // Ads made by hand are for apps, and for slots from before websites had ad places.
+  const hasOwnAds = creatives.length > 0 || sites.some((site) => site.kind === 'app' || site.slots.some((slot) => !slot.place));
+  const openSite = sites.find((site) => site.id === params.get('site') && site.kind === 'website');
+  const openPlaces = (id) => setParams({ site: id });
 
   async function run(path, options) {
     try {
@@ -179,33 +201,46 @@ export default function Monetization() {
   const remove = (path, question) => window.confirm(question) && run(path, { method: 'DELETE' });
   const toggle = (ad) => run(`creatives/${ad.id}`, { method: 'PUT', body: { ...ad, isActive: !ad.isActive } });
 
+  if (openSite) return <SitePlaces key={openSite.id} site={openSite} onBack={() => setParams({})} reload={request.reload} />;
+
   return (
     <>
       <PageHeader title="Ad manager" description="Control the ads on all your websites and apps. Views and clicks cover the last 30 days.">
-        <button className="btn-secondary" onClick={() => setDialog({ type: 'site' })}><Plus size={18} /> Connect site</button>
-        <button className="btn-primary" onClick={() => setDialog({ type: 'creative' })}><Plus size={18} /> Add ad</button>
+        {hasOwnAds && <button className="btn-secondary" onClick={() => setDialog({ type: 'creative' })}><Plus size={18} /> Add ad</button>}
+        <button className="btn-primary" onClick={() => setDialog({ type: 'site' })}><Plus size={18} /> Add website or app</button>
       </PageHeader>
 
-      <div className={own.tabs} role="tablist">
-        <button role="tab" aria-selected={tab === 'sites'} onClick={() => setTab('sites')}>Websites and apps ({sites.length})</button>
-        <button role="tab" aria-selected={tab === 'creatives'} onClick={() => setTab('creatives')}>Ads ({creatives.length})</button>
-      </div>
+      {hasOwnAds && (
+        <div className={own.tabs} role="tablist">
+          <button role="tab" aria-selected={tab === 'sites'} onClick={() => setTab('sites')}>Websites and apps ({sites.length})</button>
+          <button role="tab" aria-selected={tab === 'creatives'} onClick={() => setTab('creatives')}>Ads for slots ({creatives.length})</button>
+        </div>
+      )}
 
       <Loaded request={request}>
         {tab === 'creatives' && <Creatives creatives={creatives} sites={sites} open={setDialog} remove={remove} toggle={toggle} />}
         {tab === 'sites' && sites.map((site) => (
-          <Site key={site.id} site={site} creatives={creatives} open={setDialog} remove={remove} />
+          <Site key={site.id} site={site} creatives={creatives} open={setDialog} remove={remove} openPlaces={() => openPlaces(site.id)} />
         ))}
         {tab === 'sites' && sites.length === 0 && (
           <div className="panel notice">
-            <h2>Connect your first website</h2>
-            <p>You get one line of code to paste on it. Then you choose its ad slots and ads here.</p>
-            <button className="btn-primary" onClick={() => setDialog({ type: 'site' })}>Connect site</button>
+            <h2>Add your first website</h2>
+            <p>Its ad places appear by themselves. Paste one line of code on the website and your ad codes here.</p>
+            <button className="btn-primary" onClick={() => setDialog({ type: 'site' })}>Add website</button>
           </div>
         )}
       </Loaded>
 
-      {dialog?.type === 'site' && <SiteForm site={dialog.site} onClose={close} onSaved={request.reload} />}
+      {dialog?.type === 'site' && (
+        <SiteForm
+          site={dialog.site}
+          onClose={close}
+          onSaved={(saved) => {
+            request.reload();
+            if (!dialog.site) openPlaces(saved.id);
+          }}
+        />
+      )}
       {dialog?.type === 'slot' && dialogSite && (
         <SlotForm site={dialogSite} slot={dialog.slot} onClose={close} onSaved={request.reload} />
       )}

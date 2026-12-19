@@ -1,32 +1,18 @@
 import { useState } from 'react';
 import { api } from '../../common/api';
 import { Checkbox, Field, FormModal } from '../ui';
-import { DEVICES, SIZES } from './sizes';
+import SizeField from './SizeField';
+import { DEVICES } from './sizes';
 import styles from '../Admin.module.css';
 
 const EMPTY = {
   name: '', width: 300, height: 250, placement: 'selector', selector: '', position: 'after', device: 'all', isActive: true,
 };
 
-function initialSize({ width, height }) {
-  if (!width && !height) return 'auto';
-  return SIZES.some(([size]) => size === `${width}x${height}`) ? `${width}x${height}` : 'custom';
-}
-
 export default function SlotForm({ site, slot, onClose, onSaved }) {
   const isApp = site.kind === 'app';
   const [form, setForm] = useState(slot ?? { ...EMPTY, placement: isApp ? 'manual' : 'selector' });
-  const [size, setSize] = useState(() => initialSize(form));
   const update = (changes) => setForm({ ...form, ...changes });
-
-  function handleSize(value) {
-    setSize(value);
-    if (value === 'auto') update({ width: null, height: null });
-    else if (value !== 'custom') {
-      const [width, height] = value.split('x').map(Number);
-      update({ width, height });
-    }
-  }
 
   return (
     <FormModal
@@ -44,23 +30,7 @@ export default function SlotForm({ site, slot, onClose, onSaved }) {
       <Field label="Slot name">
         <input value={form.name} onChange={(e) => update({ name: e.target.value })} required maxLength={80} placeholder="Below header" />
       </Field>
-      <Field label="Size">
-        <select value={size} onChange={(e) => handleSize(e.target.value)}>
-          {SIZES.map(([value, label]) => <option key={value} value={value}>{value.replace('x', ' × ')} ({label})</option>)}
-          <option value="auto">Fit the space (responsive)</option>
-          <option value="custom">Custom size</option>
-        </select>
-      </Field>
-      {size === 'custom' && (
-        <div className={styles.columns}>
-          <Field label="Width in pixels">
-            <input type="number" min={1} max={4000} value={form.width ?? ''} onChange={(e) => update({ width: e.target.value })} />
-          </Field>
-          <Field label="Height in pixels">
-            <input type="number" min={1} max={4000} value={form.height ?? ''} onChange={(e) => update({ height: e.target.value })} />
-          </Field>
-        </div>
-      )}
+      <SizeField width={form.width} height={form.height} onChange={update} />
 
       {!isApp && (
         <>

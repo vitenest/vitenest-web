@@ -5,7 +5,7 @@ import styles from '../Admin.module.css';
 import own from './Monetization.module.css';
 
 function WebsiteSteps({ site, origin }) {
-  const manual = site.slots.filter((slot) => slot.placement === 'manual');
+  const manual = site.slots.filter((slot) => !slot.place && slot.placement === 'manual');
   return (
     <>
       <h3>Paste this once on {site.domain}</h3>

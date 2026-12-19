@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { api } from '../../common/api';
 import UploadButton from '../UploadButton';
 import { Checkbox, Field, FormModal } from '../ui';
-import { sizeLabel } from './sizes';
+import { ACCEPT, KINDS, sizeLabel } from './sizes';
 import styles from '../Admin.module.css';
 import own from './Monetization.module.css';
 
@@ -10,8 +10,6 @@ const EMPTY = {
   name: '', kind: 'code', code: '', renderMode: 'iframe', mediaUrl: '', clickUrl: '', altText: '',
   weight: 1, isActive: true, startsAt: '', endsAt: '', slotIds: [],
 };
-const KINDS = [['code', 'Ad code'], ['image', 'Image'], ['video', 'Video']];
-const ACCEPT = { image: 'image/jpeg,image/png,image/gif,image/webp,image/avif', video: 'video/mp4,video/webm' };
 
 /** The server sends UTC; date inputs need local time without a zone. */
 function toInputTime(iso) {
@@ -28,7 +26,7 @@ function MediaPreview({ kind, url, alt }) {
   return <video src={url} className={own.preview} controls muted />;
 }
 
-export default function CreativeForm({ creative, sites, slotId, onClose, onSaved }) {
+export default function CreativeForm({ creative, sites: allSites, slotId, onClose, onSaved }) {
   const [form, setForm] = useState(() => {
     if (!creative) return { ...EMPTY, slotIds: slotId ? [slotId] : [] };
     return { ...creative, startsAt: toInputTime(creative.startsAt), endsAt: toInputTime(creative.endsAt) };
@@ -36,6 +34,8 @@ export default function CreativeForm({ creative, sites, slotId, onClose, onSaved
   const [previewCode, setPreviewCode] = useState('');
   const update = (changes) => setForm((current) => ({ ...current, ...changes }));
   const set = (key) => (event) => update({ [key]: event.target.value });
+  // Ad places have their own screen.
+  const sites = allSites.map((site) => ({ ...site, slots: site.slots.filter((slot) => !slot.place) }));
   const hasSlots = sites.some((site) => site.slots.length > 0);
 
   const toggleSlot = (id) => update({

@@ -1,5 +1,7 @@
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import pg from 'pg';
+import { AD_DEVICES, AD_PLACES } from '../shared/places.js';
 import { STARTING_TYPES } from '../shared/types.js';
 import { slugify } from './validate.js';
 
@@ -170,6 +172,19 @@ const SCHEMA = [
     clicks INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (ad_id, slot_id, day)
   )`,
+  // Ad places: one slot per device, kept together by "place". Slots without a place are placed by hand.
+  `ALTER TABLE ad_slots ADD COLUMN IF NOT EXISTS place TEXT NOT NULL DEFAULT ''`,
+  `ALTER TABLE ad_slots
+    DROP CONSTRAINT IF EXISTS ad_slots_placement_check,
+    DROP CONSTRAINT IF EXISTS ad_slots_device_check,
+    ADD CONSTRAINT ad_slots_placement_check CHECK (placement IN ('auto', 'manual', 'selector', 'sticky_top', 'sticky_bottom')),
+    ADD CONSTRAINT ad_slots_device_check CHECK (device IN ('all', 'desktop', 'tablet', 'mobile'))`,
+  // The ad that belongs to one slot of a place and goes away with it.
+  `ALTER TABLE ad_creatives ADD COLUMN IF NOT EXISTS own_slot TEXT UNIQUE REFERENCES ad_slots(id) ON DELETE CASCADE`,
+  // Places found on the website, and the short-lived token that allows reporting them.
+  `ALTER TABLE ad_sites ADD COLUMN IF NOT EXISTS found JSONB NOT NULL DEFAULT '[]'`,
+  `ALTER TABLE ad_sites ADD COLUMN IF NOT EXISTS scan_token TEXT NOT NULL DEFAULT ''`,
+  `ALTER TABLE ad_sites ADD COLUMN IF NOT EXISTS scan_until TIMESTAMPTZ`,
   // A file to download: { url, name, size }. Websites get a better button text along with it, once.
   `DO $$ BEGIN
     IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'apps' AND column_name = 'file') THEN
@@ -209,6 +224,28 @@ export async function migrate(db) {
   for (const { id, name } of unnamed) {
     await db.query('UPDATE categories SET slug = $2 WHERE id = $1', [id, await freeSlug(db, 'categories', slugify(name) || 'category', id)]);
   }
+
+  await addStandardPlaces(db);
+}
+
+/** Adds a place to a website: one slot for each device. */
+export async function addPlace(db, siteId, { key, name, placement = 'auto', selector = '', position = 'append', sizes = {} }) {
+  for (const [device] of AD_DEVICES) {
+    const [width, height] = sizes[device] ?? [null, null];
+    await db.query(
+      `INSERT INTO ad_slots (id, site_id, place, name, slot_key, width, height, placement, selector, position, device)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) ON CONFLICT DO NOTHING`,
+      [crypto.randomUUID(), siteId, key, name, `${key}-${device}`, width, height, placement, selector, position, device],
+    );
+  }
+}
+
+/** Gives websites without any places the standard ones. */
+export async function addStandardPlaces(db) {
+  const { rows } = await db.query(
+    "SELECT id FROM ad_sites w WHERE kind = 'website' AND NOT EXISTS (SELECT 1 FROM ad_slots s WHERE s.site_id = w.id AND s.place <> '')",
+  );
+  for (const { id } of rows) for (const place of AD_PLACES) await addPlace(db, id, place);
 }
 
 /** The wanted address ending, with a number behind it when another row already has it. */

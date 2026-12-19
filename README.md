@@ -51,9 +51,14 @@ structured data on purpose: Google only allows them for real reviews.
 
 ## Ad manager
 
-1. **Connect site**: add xyz.com and paste the line of code you get on that website once.
-2. **Add slot**: choose a size and where it shows.
-3. **Add ad**: use network code, an image or a video, and tick the slots it should fill.
+1. **Add website**: add xyz.com and paste the line of code you get on that website once. Its ad places are there at once:
+   top, in the text, after the content, sidebar, above the footer, bottom bar and whole page (`shared/places.js`).
+2. **Find ad places** opens the website and shows where each place is. Tags like `<div data-vitenest-slot="my-place"></div>`
+   on the website are added as places too.
+3. **Manage ads**: paste ad code, or add an image or video, per place and separately for PC (from 1024 pixels wide),
+   tablet (from 768) and mobile.
+
+Mobile apps use slots instead: **Add slot** sets a size, and **Add ad** fills one or more slots.
 
 Good to know:
 

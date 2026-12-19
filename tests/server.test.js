@@ -14,6 +14,7 @@ import { startFakeR2 } from './fake-r2.js';
 import { addStarterTools } from '../server/starter.js';
 import { parse } from '../shared/markdown.js';
 import { SORTS, buttonsOf, isComingSoon, isNew } from '../shared/types.js';
+import { AD_PLACES, needsPage, sizeInCode } from '../shared/places.js';
 import { hostAllowed, pickWeighted, youtubeId } from '../server/routes/embed.js';
 
 const PASSWORD = 'test-password-for-ci';
@@ -638,6 +639,69 @@ test('ad manager end to end', async () => {
   // A new key disables the old one.
   await call('POST', `/api/admin/placements/sites/${site.data.id}/new-key`);
   assert.equal((await call('GET', `/embed/${key}`, null, from('https://xyz.com'))).status, 404);
+});
+
+test('a new website has ad places for PC, tablet and mobile', async () => {
+  const { data: site } = await call('POST', '/api/admin/placements/sites', { name: 'Places', kind: 'website', domain: 'places.com' });
+  const read = async () => (await call('GET', '/api/admin/placements')).data.sites.find((item) => item.id === site.id);
+  const visitor = { as: null, headers: { Origin: 'https://places.com' } };
+  const served = async (query = '') => (await call('GET', `/embed/${site.siteKey}${query}`, null, visitor)).data;
+  const slotOf = (from, place, device) => from.slots.find((slot) => slot.place === place && slot.device === device);
+
+  const start = await read();
+  assert.equal(start.slots.length, AD_PLACES.length * 3);
+  assert.equal((await served()).slots.length, 0); // empty places are not sent to visitors
+
+  // Each device has its own ad. Saving again replaces it, and empty code removes it.
+  const save = (slot, body) => call('PUT', `/api/admin/placements/slots/${slot.id}/ad`, { kind: 'code', width: 300, height: 250, ...body });
+  const [pc, mobile] = [slotOf(start, 'top', 'desktop'), slotOf(start, 'top', 'mobile')];
+  assert.equal((await save(pc, { code: '<b>old</b>' })).status, 200);
+  assert.equal((await save(pc, { code: '<b>pc</b>', width: 970 })).status, 200);
+  assert.equal((await save(mobile, { code: '<ins class="adsbygoogle"></ins>' })).status, 200);
+  const { slots } = await served();
+  const summary = slots.map((slot) => [slot.place, slot.device, slot.width, slot.ads.length, slot.ads[0].code, slot.ads[0].renderMode]);
+  assert.deepEqual(summary.sort(), [
+    ['top', 'desktop', 970, 1, '<b>pc</b>', 'iframe'],
+    ['top', 'mobile', 300, 1, '<ins class="adsbygoogle"></ins>', 'direct'],
+  ]);
+  assert.equal((await call('GET', '/api/admin/placements')).data.creatives.some((ad) => ad.code === '<b>pc</b>'), false);
+  await save(mobile, { code: ' ' });
+  assert.equal((await served()).slots.length, 1);
+  assert.equal((await save(slotOf(start, 'whole-page', 'mobile'), { kind: 'image', mediaUrl: 'https://a.com/a.png' })).status, 400);
+
+  // Looking for places needs the token of an admin.
+  const report = (token, places) => call('POST', `/embed/${site.siteKey}/found?token=${token}&places=${places}`, null, visitor);
+  assert.equal((await report('', 'top')).status, 403);
+  const { data: scan } = await call('POST', `/api/admin/placements/sites/${site.id}/scan`);
+  const token = scan.url.match(/^https:\/\/places\.com\/#vitenest-scan=(\w+)$/)[1];
+  assert.equal((await report('0'.repeat(32), 'top')).status, 403);
+  assert.equal((await served(`?scan=${token}`)).slots.length, AD_PLACES.length * 3);
+  assert.equal((await served('?scan=wrong')).scan, false);
+  assert.equal((await report(token, 'top,my-box,<b>')).status, 200);
+  await report(token, 'footer,my-box');
+  const found = await read();
+  assert.deepEqual(found.found, ['top', 'my-box', 'footer']);
+  assert.deepEqual(found.slots.filter((slot) => slot.place === 'my-box').map((slot) => [slot.name, slot.device, slot.placement]).sort(),
+    [['My box', 'desktop', 'manual'], ['My box', 'mobile', 'manual'], ['My box', 'tablet', 'manual']]);
+  await db.query("UPDATE ad_sites SET scan_until = NOW() - INTERVAL '1 minute' WHERE id = $1", [site.id]);
+  assert.equal((await report(token, 'top')).status, 403);
+
+  // Own places get a free key and can be deleted. Starting again does not add anything twice.
+  const added = await call('POST', `/api/admin/placements/sites/${site.id}/places`, { name: 'My box', placement: 'manual' });
+  assert.equal(added.data.place, 'my-box-2');
+  await call('DELETE', `/api/admin/placements/sites/${site.id}/places/my-box`);
+  await migrate(db);
+  assert.equal((await read()).slots.length, AD_PLACES.length * 3 + 3);
+});
+
+test('ad sizes are read from the code', () => {
+  assert.deepEqual(sizeInCode("atOptions = { 'key' : 'x', 'format' : 'iframe', 'height' : 90, 'width' : 728, 'params' : {} };"), [728, 90]);
+  assert.deepEqual(sizeInCode('<ins class="adsbygoogle" style="display:inline-block;width:300px;height:250px"></ins>'), [300, 250]);
+  assert.deepEqual(sizeInCode('<ins class="adsbygoogle" data-ad-format="auto"></ins>'), [null, null]);
+  assert.deepEqual(sizeInCode('<iframe width="320" height="50"></iframe>'), [320, 50]);
+  assert.equal(sizeInCode('<img style="max-width:100%;height:auto">'), null);
+  assert.equal(needsPage('whole-page', ''), true);
+  assert.equal(needsPage('top', 'atOptions'), false);
 });
 
 test('changing ADMIN_PASSWORD signs out old sessions', async () => {

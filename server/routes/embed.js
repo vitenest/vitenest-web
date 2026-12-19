@@ -6,14 +6,18 @@
  *   GET  /embed/:siteKey/:slotKey        one slot as a page (iframe or app WebView)
  *   GET  /embed/:siteKey/:slotKey/go/:ad counts a click, then opens the advertiser's link
  *   POST /embed/:siteKey/seen            counts a view
+ *   POST /embed/:siteKey/found           which ad places a page has, while an admin looks for them
  */
 import path from 'node:path';
 import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
+import { addPlace } from '../db.js';
 import { HttpError } from '../validate.js';
 
 const LOADER = path.join(import.meta.dirname, '..', 'embed-loader.js');
 const LOCAL_HOSTS = ['localhost', '127.0.0.1', '[::1]'];
+
+const MAX_FOUND_PLACES = 20; // own places added from tags on the website
 
 const ACTIVE_AD = `a.is_active
   AND (a.starts_at IS NULL OR a.starts_at <= NOW())
@@ -36,6 +40,9 @@ export function hostAllowed(site, host) {
   if (LOCAL_HOSTS.includes(host)) return site.allow_localhost;
   return host === site.domain || host.endsWith(`.${site.domain}`);
 }
+
+/** Only true for the half hour after an admin clicked "Find ad places". */
+const isScan = (site, token) => Boolean(site.scan_token) && token === site.scan_token && new Date(site.scan_until) > new Date();
 
 export function pickWeighted(ads, random = Math.random()) {
   let point = random * ads.reduce((sum, ad) => sum + ad.weight, 0);
@@ -123,9 +130,14 @@ export function embedRoutes(db) {
         [site.id],
       ),
     ]);
+    const scan = isScan(site, req.query.scan);
+    const filled = new Set(ads.rows.map((ad) => ad.slot_id));
     res.json({
-      slots: slots.rows.map((slot) => ({
+      scan,
+      slots: slots.rows.filter((slot) => scan || !slot.place || filled.has(slot.id)).map((slot) => ({
         key: slot.slot_key,
+        place: slot.place,
+        name: scan ? slot.name : undefined,
         width: slot.width,
         height: slot.height,
         placement: slot.placement,
@@ -155,6 +167,25 @@ export function embedRoutes(db) {
       await count('views', site.site_key, slot, ad);
     }
     res.set({ 'Access-Control-Allow-Origin': '*', 'Cross-Origin-Resource-Policy': 'cross-origin' }).status(204).end();
+  });
+
+  router.post('/embed/:siteKey/found', seenLimiter, async (req, res) => {
+    res.set({ 'Access-Control-Allow-Origin': '*', 'Cross-Origin-Resource-Policy': 'cross-origin' });
+    const site = await activeSite(req.params.siteKey);
+    if (!isScan(site, req.query.token)) throw new HttpError(403, 'Click “Find ad places” in the ad manager again');
+    const names = String(req.query.places ?? '').split(',').filter((name) => /^[\w-]{1,60}$/.test(name)).slice(0, 50);
+
+    // A tag on the website that is not known yet becomes a new place.
+    const { rows } = await db.query('SELECT place, slot_key, placement FROM ad_slots WHERE site_id = $1', [site.id]);
+    const known = new Set(rows.flatMap((row) => [row.place, row.slot_key]));
+    let room = MAX_FOUND_PLACES - new Set(rows.filter((row) => row.place && row.placement === 'manual').map((row) => row.place)).size;
+    for (const key of names) {
+      if (known.has(key) || room-- <= 0) continue;
+      const name = key.replace(/[-_]+/g, ' ').trim() || key;
+      await addPlace(db, site.id, { key, name: name[0].toUpperCase() + name.slice(1), placement: 'manual' });
+    }
+    await db.query('UPDATE ad_sites SET found = $2 WHERE id = $1', [site.id, JSON.stringify([...new Set([...site.found, ...names])])]);
+    res.json({ success: true });
   });
 
   const clickLimiter = rateLimit({ windowMs: 60_000, limit: 60 });
