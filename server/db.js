@@ -181,6 +181,14 @@ const SCHEMA = [
     ADD CONSTRAINT ad_slots_device_check CHECK (device IN ('all', 'desktop', 'tablet', 'mobile'))`,
   // The ad that belongs to one slot of a place and goes away with it.
   `ALTER TABLE ad_creatives ADD COLUMN IF NOT EXISTS own_slot TEXT UNIQUE REFERENCES ad_slots(id) ON DELETE CASCADE`,
+  // A universal ad takes over the slots that fit its target on the chosen websites. Nothing there is changed.
+  `ALTER TABLE ad_creatives ADD COLUMN IF NOT EXISTS target JSONB`,
+  `CREATE TABLE IF NOT EXISTS ad_universal_sites (
+    ad_id TEXT NOT NULL REFERENCES ad_creatives(id) ON DELETE CASCADE,
+    site_id TEXT NOT NULL REFERENCES ad_sites(id) ON DELETE CASCADE,
+    PRIMARY KEY (ad_id, site_id)
+  )`,
+  `CREATE INDEX IF NOT EXISTS ad_universal_sites_site_idx ON ad_universal_sites (site_id)`,
   // Places found on the website, and the short-lived token that allows reporting them.
   `ALTER TABLE ad_sites ADD COLUMN IF NOT EXISTS found JSONB NOT NULL DEFAULT '[]'`,
   `ALTER TABLE ad_sites ADD COLUMN IF NOT EXISTS scan_token TEXT NOT NULL DEFAULT ''`,

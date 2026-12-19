@@ -57,6 +57,8 @@ structured data on purpose: Google only allows them for real reviews.
    on the website are added as places too.
 3. **Manage ads**: paste ad code, or add an image or video, per place and separately for PC (from 1024 pixels wide),
    tablet (from 768) and mobile.
+4. **Universal ads**: one ad for all the websites you choose, in every place of its size or in places you pick.
+   While it runs it replaces their own ads, which are kept and come back when it is paused or deleted.
 
 Mobile apps use slots instead: **Add slot** sets a size, and **Add ad** fills one or more slots.
 

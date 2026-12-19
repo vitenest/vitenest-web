@@ -1,18 +1,18 @@
 import { useEffect, useState } from 'react';
 import { ArrowLeft, Monitor, Plus, Search, Smartphone, Tablet } from 'lucide-react';
-import { AD_DEVICES } from '../../../shared/places';
+import { AD_DEVICES, coversSlot } from '../../../shared/places';
 import { api } from '../../common/api';
 import { CopyBlock, PageHeader } from '../ui';
 import PlaceCard from './PlaceCard';
 import PlaceForm from './PlaceForm';
-import { hasContent, placesOf } from './sizes';
+import { copyOf, hasContent, hasRunningAd, placesOf } from './sizes';
 import own from './Monetization.module.css';
 
 const ICONS = { desktop: Monitor, tablet: Tablet, mobile: Smartphone };
 const EMPTY = { kind: 'code', code: '', mediaUrl: '', clickUrl: '', altText: '', isActive: true };
 
 /** All ad places of one website, with a separate ad for PC, tablet and mobile. */
-export default function SitePlaces({ site, onBack, reload }) {
+export default function SitePlaces({ site, universal, onBack, reload }) {
   const [device, setDevice] = useState('desktop');
   const [changes, setChanges] = useState({}); // by slot id, until they are saved
   const [isAdding, setIsAdding] = useState(false);
@@ -24,6 +24,16 @@ export default function SitePlaces({ site, onBack, reload }) {
   const adOf = (slot) => ({ ...EMPTY, ...slot.ad, width: slot.width, height: slot.height, ...changes[slot.id] });
   const slotOf = (place, key) => place.slots.find((slot) => slot.device === key);
   const countOf = (key) => places.filter((place) => hasContent(adOf(slotOf(place, key)))).length;
+
+  // Universal ads that run in a slot now, in place of its own ad.
+  const coveringOf = (slot) => universal
+    .filter((ad) => site.isActive && ad.isActive && ad.siteIds.includes(site.id) && coversSlot(ad, slot, hasRunningAd(slot, [])))
+    .map((ad) => ad.name);
+
+  const others = AD_DEVICES.filter(([key]) => key !== device);
+  // Places without an ad on this device that have one on the other.
+  const fillable = (from) => places.filter((place) => !hasContent(adOf(slotOf(place, device))) && hasContent(adOf(slotOf(place, from))));
+  const fillFrom = others.filter(([key]) => fillable(key).length > 0);
 
   // Coming back from "Find ad places" shows what was found.
   useEffect(() => {
@@ -44,6 +54,8 @@ export default function SitePlaces({ site, onBack, reload }) {
     setMessage(null);
     setChanges((now) => ({ ...now, [slot.id]: { ...now[slot.id], ...values } }));
   }
+
+  const fill = (from) => fillable(from).forEach((place) => change(slotOf(place, device), copyOf(adOf(slotOf(place, from)))));
 
   async function save() {
     setIsSaving(true);
@@ -121,6 +133,15 @@ export default function SitePlaces({ site, onBack, reload }) {
         })}
       </div>
 
+      {fillFrom.length > 0 && (
+        <div className={own.fill}>
+          <p>Fill all empty places at once:</p>
+          {fillFrom.map(([key, label]) => (
+            <button key={key} type="button" className="btn-secondary" onClick={() => fill(key)}>Use the {label} ads</button>
+          ))}
+        </div>
+      )}
+
       {places.map((place) => {
         const slot = slotOf(place, device);
         return (
@@ -130,7 +151,8 @@ export default function SitePlaces({ site, onBack, reload }) {
             site={site}
             slot={slot}
             ad={adOf(slot)}
-            pcAd={adOf(slotOf(place, 'desktop'))}
+            others={others.map(([key, label]) => ({ label, ad: adOf(slotOf(place, key)) }))}
+            universal={coveringOf(slot)}
             onChange={(values) => change(slot, values)}
             onBusy={(isBusy) => setUploads((count) => count + (isBusy ? 1 : -1))}
             onDelete={() => removePlace(place)}

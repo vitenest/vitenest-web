@@ -1,76 +1,23 @@
 import { Trash2 } from 'lucide-react';
-import { sizeInCode } from '../../../shared/places';
-import UploadButton from '../UploadButton';
-import { Badge, Checkbox, CopyBlock, Field } from '../ui';
-import SizeField from './SizeField';
-import { ACCEPT, KINDS, hasContent } from './sizes';
+import { Badge, CopyBlock } from '../ui';
+import AdFields from './AdFields';
+import { copyOf, hasContent, isSameAd } from './sizes';
 import styles from '../Admin.module.css';
 import own from './Monetization.module.css';
 
-function AdFields({ ad, isWholePage, onChange, onBusy }) {
-  const set = (key) => (event) => onChange({ [key]: event.target.value });
+// The widest ad that fits on the screen of these devices.
+const WIDEST = { tablet: 768, mobile: 360 };
 
-  function handleCode(event) {
-    const code = event.target.value;
-    const size = !isWholePage && sizeInCode(code);
-    onChange({ code, ...(size && { width: size[0], height: size[1] }) });
-  }
-
-  return (
-    <>
-      {!isWholePage && (
-        <div className={styles.columns}>
-          <Field label="Ad type">
-            <select value={ad.kind} onChange={set('kind')}>
-              {KINDS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-            </select>
-          </Field>
-          <div><SizeField width={ad.width} height={ad.height} onChange={onChange} /></div>
-        </div>
-      )}
-      {ad.kind === 'code' ? (
-        <Field label="Ad code" hint={isWholePage ? undefined : 'If the code says its size, the size above changes by itself.'}>
-          <textarea className={styles.code} rows={4} value={ad.code} onChange={handleCode} spellCheck={false} placeholder="Paste the code from your ad network" />
-        </Field>
-      ) : (
-        <>
-          <Field label={ad.kind === 'image' ? 'Image link' : 'Video link (MP4, WebM or YouTube)'}>
-            <input type="url" value={ad.mediaUrl} onChange={set('mediaUrl')} placeholder="https://" />
-          </Field>
-          <div className={styles.thumbs}>
-            <UploadButton
-              key={ad.kind}
-              path="/api/admin/placements/upload"
-              accept={ACCEPT[ad.kind]}
-              onBusy={onBusy}
-              onUploaded={({ url }) => onChange({ mediaUrl: url })}
-            >
-              {ad.kind === 'image' ? 'Upload image' : 'Upload video (up to 50 MB)'}
-            </UploadButton>
-          </div>
-          {ad.kind === 'image' && /^https?:/.test(ad.mediaUrl) && <img src={ad.mediaUrl} alt="Ad preview" className={own.preview} />}
-          <Field label="Opens when clicked (optional)">
-            <input type="url" value={ad.clickUrl} onChange={set('clickUrl')} placeholder="https://" />
-          </Field>
-          <Field label="Description (optional)" hint="Read aloud to people who cannot see the ad.">
-            <input value={ad.altText} onChange={set('altText')} maxLength={200} />
-          </Field>
-        </>
-      )}
-      {hasContent(ad) && <Checkbox label="Show this ad" checked={ad.isActive} onChange={(isActive) => onChange({ isActive })} />}
-    </>
-  );
-}
-
-/** One ad place with its ad for the chosen device. */
-export default function PlaceCard({ place, site, slot, ad, pcAd, onChange, onBusy, onDelete }) {
+/** One ad place with its ad for the chosen device. "others" holds the ads of the other two: [{ label, ad }], "universal" the names of the ads that replace it now. */
+export default function PlaceCard({ place, site, slot, ad, others, universal, onChange, onBusy, onDelete }) {
   const isManual = place.placement === 'manual';
   const isFound = site.found.includes(place.key);
-  const canCopy = slot.device !== 'desktop' && pcAd && hasContent(pcAd) && !hasContent(ad);
+  const sources = others.filter((other) => hasContent(other.ad) && !isSameAd(other.ad, ad));
+  const isTooWide = hasContent(ad) && ad.kind === 'code' && ad.width > WIDEST[slot.device];
 
-  function copyPcAd() {
-    const { kind, code, mediaUrl, clickUrl, altText, width, height } = pcAd;
-    onChange({ kind, code, mediaUrl, clickUrl, altText, width, height });
+  function copy({ label, ad: source }) {
+    if (hasContent(ad) && !window.confirm(`Replace the ad in "${place.name}" with the ${label} ad?`)) return;
+    onChange(copyOf(source));
   }
 
   return (
@@ -83,8 +30,15 @@ export default function PlaceCard({ place, site, slot, ad, pcAd, onChange, onBus
           {hasContent(ad) && <Badge tone={ad.isActive ? 'success' : 'neutral'}>{ad.isActive ? 'Ad on' : 'Ad off'}</Badge>}
           {site.found.length > 0 && <Badge tone={isFound ? 'accent' : 'neutral'}>{isFound ? 'Found on your website' : 'Not found yet'}</Badge>}
         </p>
+        {universal.length > 0 && <p>Now shows the universal ad {universal.map((name) => `“${name}”`).join(', ')}. This place's own ad comes back when you pause it.</p>}
         {slot.ad && <p>Last 30 days: views {slot.views.toLocaleString()}{slot.ad.kind !== 'code' && `, clicks ${slot.clicks.toLocaleString()}`}</p>}
-        {canCopy && <button type="button" className={own.linkButton} onClick={copyPcAd}>Use the PC ad here too</button>}
+        {sources.length > 0 && (
+          <div className={own.copy}>
+            {sources.map((source) => (
+              <button key={source.label} type="button" className={own.linkButton} onClick={() => copy(source)}>Use the {source.label} ad</button>
+            ))}
+          </div>
+        )}
         {!place.standard && (
           <button
             type="button"
@@ -99,6 +53,7 @@ export default function PlaceCard({ place, site, slot, ad, pcAd, onChange, onBus
       </div>
       <div>
         <AdFields ad={ad} isWholePage={place.key === 'whole-page'} onChange={onChange} onBusy={onBusy} />
+        {isTooWide && <p className={own.hint}>This ad is {ad.width} px wide, so a part of it is cut off on {slot.device === 'mobile' ? 'phones' : 'tablets'}. Use a smaller ad here.</p>}
       </div>
     </section>
   );

@@ -17,6 +17,17 @@ export const AD_PLACES = [
 /** These codes do not work inside a frame. All others are safer in one. */
 export const needsPage = (place, code) => place === 'whole-page' || /adsbygoogle|googletag/i.test(code);
 
+/**
+ * Whether a universal ad with this target takes over a slot.
+ * "size" takes the slots of exactly that size, "places" the chosen places on the chosen devices.
+ */
+export function coversSlot(target, slot, hasAd) {
+  if (!slot.isActive) return false;
+  if (target.match === 'places') return target.places.includes(slot.place) && target.devices.includes(slot.device);
+  const same = (a, b) => (Number(a) || null) === (Number(b) || null);
+  return slot.place !== 'whole-page' && same(slot.width, target.width) && same(slot.height, target.height) && (hasAd || target.fillEmpty);
+}
+
 /** The size written in the code of an ad network: [width, height], or null when it does not say. */
 export function sizeInCode(code) {
   if (/data-ad-format=["']?(auto|fluid)/i.test(code)) return [null, null];

@@ -9,6 +9,8 @@ import InstallCode from './InstallCode';
 import SiteForm from './SiteForm';
 import SitePlaces from './SitePlaces';
 import SlotForm from './SlotForm';
+import UniversalAds from './UniversalAds';
+import UniversalForm from './UniversalForm';
 import { DEVICES, placementLabel, placesOf, sizeLabel } from './sizes';
 import styles from '../Admin.module.css';
 import own from './Monetization.module.css';
@@ -181,7 +183,7 @@ export default function Monetization() {
   const [params, setParams] = useSearchParams();
   const [tab, setTab] = useState('sites');
   const [dialog, setDialog] = useState(null);
-  const { sites, creatives } = request.data ?? { sites: [], creatives: [] };
+  const { sites = [], creatives = [], universal = [] } = request.data ?? {};
   const close = () => setDialog(null);
   const dialogSite = sites.find((site) => site.id === dialog?.siteId);
 
@@ -201,24 +203,36 @@ export default function Monetization() {
   const remove = (path, question) => window.confirm(question) && run(path, { method: 'DELETE' });
   const toggle = (ad) => run(`creatives/${ad.id}`, { method: 'PUT', body: { ...ad, isActive: !ad.isActive } });
 
-  if (openSite) return <SitePlaces key={openSite.id} site={openSite} onBack={() => setParams({})} reload={request.reload} />;
+  if (openSite) return <SitePlaces key={openSite.id} site={openSite} universal={universal} onBack={() => setParams({})} reload={request.reload} />;
 
   return (
     <>
       <PageHeader title="Ad manager" description="Control the ads on all your websites and apps. Views and clicks cover the last 30 days.">
-        {hasOwnAds && <button className="btn-secondary" onClick={() => setDialog({ type: 'creative' })}><Plus size={18} /> Add ad</button>}
-        <button className="btn-primary" onClick={() => setDialog({ type: 'site' })}><Plus size={18} /> Add website or app</button>
+        {tab === 'creatives' && <button className="btn-secondary" onClick={() => setDialog({ type: 'creative' })}><Plus size={18} /> Add ad</button>}
+        {tab === 'universal' && sites.length > 0 && (
+          <button className="btn-primary" onClick={() => setDialog({ type: 'universal' })}><Plus size={18} /> Add universal ad</button>
+        )}
+        {tab === 'sites' && <button className="btn-primary" onClick={() => setDialog({ type: 'site' })}><Plus size={18} /> Add website or app</button>}
       </PageHeader>
 
-      {hasOwnAds && (
-        <div className={own.tabs} role="tablist">
-          <button role="tab" aria-selected={tab === 'sites'} onClick={() => setTab('sites')}>Websites and apps ({sites.length})</button>
-          <button role="tab" aria-selected={tab === 'creatives'} onClick={() => setTab('creatives')}>Ads for slots ({creatives.length})</button>
-        </div>
-      )}
+      <div className={own.tabs} role="tablist">
+        <button role="tab" aria-selected={tab === 'sites'} onClick={() => setTab('sites')}>Websites and apps ({sites.length})</button>
+        <button role="tab" aria-selected={tab === 'universal'} onClick={() => setTab('universal')}>Universal ads ({universal.length})</button>
+        {hasOwnAds && <button role="tab" aria-selected={tab === 'creatives'} onClick={() => setTab('creatives')}>Ads for slots ({creatives.length})</button>}
+      </div>
 
       <Loaded request={request}>
         {tab === 'creatives' && <Creatives creatives={creatives} sites={sites} open={setDialog} remove={remove} toggle={toggle} />}
+        {tab === 'universal' && (
+          <UniversalAds
+            ads={universal}
+            sites={sites}
+            onAdd={() => setDialog({ type: 'universal' })}
+            onEdit={(ad) => setDialog({ type: 'universal', ad })}
+            onToggle={(ad) => run(`universal/${ad.id}/running`, { method: 'PUT', body: { isActive: !ad.isActive } })}
+            onDelete={(ad) => remove(`creatives/${ad.id}`, `Delete the universal ad "${ad.name}" and its statistics? The websites show their own ads again.`)}
+          />
+        )}
         {tab === 'sites' && sites.map((site) => (
           <Site key={site.id} site={site} creatives={creatives} open={setDialog} remove={remove} openPlaces={() => openPlaces(site.id)} />
         ))}
@@ -246,6 +260,9 @@ export default function Monetization() {
       )}
       {dialog?.type === 'creative' && (
         <CreativeForm creative={dialog.creative} sites={sites} slotId={dialog.slotId} onClose={close} onSaved={request.reload} />
+      )}
+      {dialog?.type === 'universal' && (
+        <UniversalForm ad={dialog.ad} sites={sites} creatives={creatives} onClose={close} onSaved={request.reload} />
       )}
       {dialog?.type === 'install' && dialogSite && (
         <InstallCode site={dialogSite} onClose={close} onChanged={request.reload} />

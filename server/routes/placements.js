@@ -5,7 +5,7 @@
  */
 import crypto from 'node:crypto';
 import { Router } from 'express';
-import { needsPage } from '../../shared/places.js';
+import { AD_DEVICES, AD_PLACES, needsPage } from '../../shared/places.js';
 import { addPlace, addStandardPlaces } from '../db.js';
 import { receiveMedia } from '../storage.js';
 import { HttpError, bad, dateOrNull, domainName, httpUrl, integer, oneOf, slugify, text } from '../validate.js';
@@ -102,6 +102,34 @@ function readCreative(body) {
   };
 }
 
+const chosenFrom = (allowed, value) => allowed.filter((key) => Array.isArray(value) && value.includes(key));
+
+/** The ad of a universal campaign with its target: which slots it takes over. */
+function readUniversal(body) {
+  const creative = readCreative({ ...body, renderMode: 'iframe', weight: 1, startsAt: null, endsAt: null });
+  const match = oneOf(body.match, ['size', 'places'], 'Where it shows');
+  const places = match === 'places' ? chosenFrom(AD_PLACES.map(({ key }) => key), body.places) : [];
+  const devices = match === 'places' ? chosenFrom(AD_DEVICES.map(([key]) => key), body.devices) : [];
+  if (match === 'places' && !places.length) throw bad('Choose at least one place');
+  if (match === 'places' && !devices.length) throw bad('Choose at least one device');
+  if (places.includes('whole-page') && creative.kind !== 'code') throw bad('The place “Whole page” only takes ad code');
+  const target = {
+    match, places, devices,
+    width: integer(body.width, 'Width', { min: 1, max: 4000, fallback: null }),
+    height: integer(body.height, 'Height', { min: 1, max: 4000, fallback: null }),
+    fillEmpty: body.fillEmpty !== false,
+  };
+  return { ...creative, target: JSON.stringify(target) };
+}
+
+async function assignSites(tx, adId, siteIds) {
+  if (!Array.isArray(siteIds) || !siteIds.length || siteIds.some((id) => typeof id !== 'string')) throw bad('Choose at least one website');
+  await tx.query('DELETE FROM ad_universal_sites WHERE ad_id = $1', [adId]);
+  for (const siteId of new Set(siteIds)) {
+    await tx.query('INSERT INTO ad_universal_sites (ad_id, site_id) SELECT $1, id FROM ad_sites WHERE id = $2', [adId, siteId]);
+  }
+}
+
 async function insert(db, table, values) {
   const columns = Object.keys(values);
   const { rows } = await db.query(
@@ -136,11 +164,12 @@ export function adminPlacements(db, storage) {
 
   // Everything the ad manager screen needs, with totals for the last 30 days.
   router.get('/', async (req, res) => {
-    const [sites, slots, creatives, placements, stats] = await Promise.all([
+    const [sites, slots, creatives, placements, universalSites, stats] = await Promise.all([
       db.query('SELECT * FROM ad_sites ORDER BY created_at'),
       db.query('SELECT * FROM ad_slots ORDER BY created_at'),
       db.query('SELECT * FROM ad_creatives ORDER BY created_at DESC'),
       db.query('SELECT ad_id, slot_id FROM ad_placements'),
+      db.query('SELECT ad_id, site_id FROM ad_universal_sites'),
       db.query(
         `SELECT ad_id, slot_id, SUM(views)::int AS views, SUM(clicks)::int AS clicks
          FROM ad_stats WHERE day > CURRENT_DATE - 30 GROUP BY ad_id, slot_id`,
@@ -162,12 +191,19 @@ export function adminPlacements(db, storage) {
           .filter((slot) => slot.site_id === site.id)
           .map((slot) => {
             const own = creatives.rows.find((ad) => ad.own_slot === slot.id);
-            return { ...toSlot(slot), ad: own ? toCreative(own) : null, ...totals('slot_id', slot.id) };
+            // The numbers of a universal ad in this slot do not belong to the slot's own ad.
+            return { ...toSlot(slot), ad: own ? toCreative(own) : null, ...(own ? totals('ad_id', own.id) : totals('slot_id', slot.id)) };
           }),
       })),
-      creatives: creatives.rows.filter((ad) => !ad.own_slot).map((ad) => ({
+      creatives: creatives.rows.filter((ad) => !ad.own_slot && !ad.target).map((ad) => ({
         ...toCreative(ad),
         slotIds: placements.rows.filter((p) => p.ad_id === ad.id).map((p) => p.slot_id),
+        ...totals('ad_id', ad.id),
+      })),
+      universal: creatives.rows.filter((ad) => ad.target).map((ad) => ({
+        ...toCreative(ad),
+        ...ad.target,
+        siteIds: universalSites.rows.filter((row) => row.ad_id === ad.id).map((row) => row.site_id),
         ...totals('ad_id', ad.id),
       })),
     });
@@ -313,6 +349,37 @@ export function adminPlacements(db, storage) {
   router.delete('/creatives/:id', async (req, res) => {
     await db.query('DELETE FROM ad_creatives WHERE id = $1', [req.params.id]);
     res.json({ success: true });
+  });
+
+  // Universal ads. They are deleted like other creatives, and the websites show their own ads again.
+  router.post('/universal', async (req, res) => {
+    const ad = readUniversal(req.body);
+    const row = await db.tx(async (tx) => {
+      const created = await insert(tx, 'ad_creatives', { id: crypto.randomUUID(), ...ad });
+      await assignSites(tx, created.id, req.body.siteIds);
+      return created;
+    });
+    res.status(201).json(toCreative(row));
+  });
+
+  const requireUniversal = async (id) => {
+    const { rows } = await db.query('SELECT 1 FROM ad_creatives WHERE id = $1 AND target IS NOT NULL', [id]);
+    if (!rows[0]) throw new HttpError(404, 'This universal ad no longer exists');
+  };
+
+  router.put('/universal/:id', async (req, res) => {
+    const ad = readUniversal(req.body);
+    await requireUniversal(req.params.id);
+    const row = await db.tx(async (tx) => {
+      await assignSites(tx, req.params.id, req.body.siteIds);
+      return update(tx, 'ad_creatives', req.params.id, ad);
+    });
+    res.json(toCreative(row));
+  });
+
+  router.put('/universal/:id/running', async (req, res) => {
+    await requireUniversal(req.params.id);
+    res.json(toCreative(await update(db, 'ad_creatives', req.params.id, { is_active: req.body.isActive === true })));
   });
 
   router.post('/upload', receiveMedia, async (req, res) => {

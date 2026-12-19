@@ -694,6 +694,70 @@ test('a new website has ad places for PC, tablet and mobile', async () => {
   assert.equal((await read()).slots.length, AD_PLACES.length * 3 + 3);
 });
 
+test('universal ads take over places and give them back', async () => {
+  const add = async (name) => (await call('POST', '/api/admin/placements/sites', { name, kind: 'website', domain: `${name}.com` })).data;
+  const [one, two, other] = [await add('uni-one'), await add('uni-two'), await add('uni-other')];
+  const overview = async () => (await call('GET', '/api/admin/placements')).data;
+  const served = async (site) => (await call('GET', `/embed/${site.siteKey}`, null, { as: null, headers: { Origin: `https://${site.domain}` } })).data.slots
+    .map((slot) => [slot.key, slot.width, slot.ads[0].code || slot.ads[0].mediaUrl, slot.ads[0].renderMode]).sort();
+
+  // Website one has its own ad in two places: 728 x 90 and 336 x 280.
+  const slots = (await overview()).sites.find((site) => site.id === one.id).slots;
+  for (const key of ['top-desktop', 'in-text-desktop']) {
+    const slot = slots.find((item) => item.slotKey === key);
+    await call('PUT', `/api/admin/placements/slots/${slot.id}/ad`, { kind: 'code', code: 'own', width: slot.width, height: slot.height });
+  }
+  const before = await served(one);
+  assert.deepEqual(before, [['in-text-desktop', 336, 'own', 'iframe'], ['top-desktop', 728, 'own', 'iframe']]);
+
+  const ad = {
+    name: 'Summer', kind: 'image', mediaUrl: 'https://cdn.example.com/u.png', clickUrl: 'https://buyer.example.com/u',
+    match: 'size', width: 728, height: 90, fillEmpty: false, siteIds: [one.id, two.id],
+  };
+  const path = '/api/admin/placements/universal';
+  for (const wrong of [{ siteIds: [] }, { name: '' }, { mediaUrl: 'javascript:alert(1)' }, { match: 'places' }, { match: 'places', places: ['whole-page'], devices: ['mobile'] }]) {
+    assert.equal((await call('POST', path, { ...ad, ...wrong })).status, 400);
+  }
+  const { data: created, status } = await call('POST', path, ad);
+  assert.equal(status, 201);
+
+  // Only places of this size that have an ad.
+  assert.deepEqual(await served(one), [['in-text-desktop', 336, 'own', 'iframe'], ['top-desktop', 728, ad.mediaUrl, 'iframe']]);
+  assert.deepEqual(await served(two), []);
+
+  // Its views and clicks are its own.
+  const visitor = { as: null, headers: { Origin: 'https://uni-one.com' } };
+  await call('POST', `/embed/${one.siteKey}/seen?slot=top-desktop&ad=${created.id}`, null, visitor);
+  const click = await call('GET', `/embed/${one.siteKey}/top-desktop/go/${created.id}`, null, { as: null });
+  assert.equal(click.headers.get('location'), ad.clickUrl);
+  assert.equal((await call('GET', `/embed/${other.siteKey}/top-desktop/go/${created.id}`, null, { as: null })).status, 404);
+  const now = await overview();
+  const listed = now.universal.find((item) => item.id === created.id);
+  assert.deepEqual([listed.views, listed.clicks, listed.siteIds.length, listed.width], [1, 1, 2, 728]);
+  assert.equal(now.sites.find((site) => site.id === one.id).slots.find((slot) => slot.slotKey === 'top-desktop').views, 0);
+  assert.equal(now.creatives.some((item) => item.id === created.id), false);
+
+  // Empty places of this size too. Websites that were not chosen never change.
+  await call('PUT', `${path}/${created.id}`, { ...ad, fillEmpty: true });
+  assert.equal((await served(two)).length, 8);
+  assert.deepEqual(await served(other), []);
+
+  // Chosen places get the size of the ad. Code for the whole page runs in the page.
+  await call('PUT', `${path}/${created.id}`, {
+    ...ad, kind: 'code', code: 'uni', match: 'places', places: ['sidebar', 'whole-page'], devices: ['mobile'], width: 500, height: 200,
+  });
+  assert.deepEqual(await served(two), [['sidebar-mobile', 500, 'uni', 'iframe'], ['whole-page-mobile', null, 'uni', 'direct']]);
+
+  // Paused or deleted, each website shows its own ads again.
+  await call('PUT', `${path}/${created.id}/running`, { isActive: false });
+  assert.deepEqual(await served(one), before);
+  await call('PUT', `${path}/${created.id}/running`, { isActive: true });
+  assert.equal((await served(one)).length, 4);
+  await call('DELETE', `/api/admin/placements/creatives/${created.id}`);
+  assert.deepEqual(await served(one), before);
+  assert.deepEqual(await served(two), []);
+});
+
 test('ad sizes are read from the code', () => {
   assert.deepEqual(sizeInCode("atOptions = { 'key' : 'x', 'format' : 'iframe', 'height' : 90, 'width' : 728, 'params' : {} };"), [728, 90]);
   assert.deepEqual(sizeInCode('<ins class="adsbygoogle" style="display:inline-block;width:300px;height:250px"></ins>'), [300, 250]);

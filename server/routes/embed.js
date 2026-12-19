@@ -11,6 +11,7 @@
 import path from 'node:path';
 import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
+import { coversSlot, needsPage } from '../../shared/places.js';
 import { addPlace } from '../db.js';
 import { HttpError } from '../validate.js';
 
@@ -22,6 +23,15 @@ const MAX_FOUND_PLACES = 20; // own places added from tags on the website
 const ACTIVE_AD = `a.is_active
   AND (a.starts_at IS NULL OR a.starts_at <= NOW())
   AND (a.ends_at IS NULL OR a.ends_at > NOW())`;
+
+// One ad ($3) on one slot ($2) of one site ($1): assigned to the slot, or universal on that site.
+const AD_ON_SLOT = `FROM ad_slots s
+  JOIN ad_sites w ON w.id = s.site_id
+  JOIN ad_creatives a ON a.id = $3
+  WHERE w.site_key = $1 AND s.slot_key = $2 AND (
+    EXISTS (SELECT 1 FROM ad_placements p WHERE p.ad_id = a.id AND p.slot_id = s.id)
+    OR EXISTS (SELECT 1 FROM ad_universal_sites u WHERE u.ad_id = a.id AND u.site_id = s.site_id)
+  )`;
 
 function hostOf(req) {
   const source = req.get('Origin') || req.get('Referer');
@@ -85,15 +95,39 @@ export function embedRoutes(db) {
     return rows[0];
   }
 
-  /** Counts only if the ad really is assigned to that slot on that site. */
+  /** The active slots of a site with the ads that run there now. A universal ad replaces the slot's own ads. */
+  async function slotsWithAds(site, { ownOnly } = {}) {
+    const [slots, ads, universal] = await Promise.all([
+      db.query('SELECT * FROM ad_slots WHERE site_id = $1 AND is_active ORDER BY created_at', [site.id]),
+      db.query(
+        `SELECT a.*, p.slot_id FROM ad_creatives a
+         JOIN ad_placements p ON p.ad_id = a.id
+         JOIN ad_slots s ON s.id = p.slot_id
+         WHERE s.site_id = $1 AND ${ACTIVE_AD}`,
+        [site.id],
+      ),
+      db.query(
+        `SELECT a.* FROM ad_creatives a JOIN ad_universal_sites u ON u.ad_id = a.id
+         WHERE u.site_id = $1 AND a.target IS NOT NULL AND ${ACTIVE_AD}`,
+        [site.id],
+      ),
+    ]);
+    return slots.rows.map((slot) => {
+      const own = ads.rows.filter((ad) => ad.slot_id === slot.id);
+      const fitting = ownOnly ? [] : universal.rows.filter(({ target }) => coversSlot(target, { ...slot, isActive: true }, own.length > 0));
+      if (!fitting.length) return { ...slot, ads: own };
+      // Several take turns. One is chosen here, because each may have its own size.
+      const ad = pickWeighted(fitting);
+      const { width, height } = slot.place === 'whole-page' ? slot : ad.target;
+      return { ...slot, width, height, ads: [{ ...ad, render_mode: needsPage(slot.place, ad.code) ? 'direct' : 'iframe' }] };
+    });
+  }
+
+  /** Counts only if the ad really belongs to that slot on that site. */
   function count(column, siteKey, slotKey, adId) {
     return db.query(
       `INSERT INTO ad_stats (ad_id, slot_id, ${column})
-       SELECT p.ad_id, p.slot_id, 1
-       FROM ad_placements p
-       JOIN ad_slots s ON s.id = p.slot_id
-       JOIN ad_sites w ON w.id = s.site_id
-       WHERE w.site_key = $1 AND s.slot_key = $2 AND p.ad_id = $3 AND w.is_active
+       SELECT a.id, s.id, 1 ${AD_ON_SLOT} AND w.is_active
        ON CONFLICT (ad_id, slot_id, day) DO UPDATE SET ${column} = ad_stats.${column} + 1`,
       [siteKey, slotKey, adId],
     );
@@ -120,21 +154,11 @@ export function embedRoutes(db) {
     if (origin) res.set('Access-Control-Allow-Origin', origin);
     res.set({ 'Cache-Control': 'private, max-age=60', 'Cross-Origin-Resource-Policy': 'cross-origin' });
 
-    const [slots, ads] = await Promise.all([
-      db.query('SELECT * FROM ad_slots WHERE site_id = $1 AND is_active ORDER BY created_at', [site.id]),
-      db.query(
-        `SELECT a.*, p.slot_id FROM ad_creatives a
-         JOIN ad_placements p ON p.ad_id = a.id
-         JOIN ad_slots s ON s.id = p.slot_id
-         WHERE s.site_id = $1 AND ${ACTIVE_AD}`,
-        [site.id],
-      ),
-    ]);
     const scan = isScan(site, req.query.scan);
-    const filled = new Set(ads.rows.map((ad) => ad.slot_id));
+    const slots = await slotsWithAds(site, { ownOnly: scan });
     res.json({
       scan,
-      slots: slots.rows.filter((slot) => scan || !slot.place || filled.has(slot.id)).map((slot) => ({
+      slots: slots.filter((slot) => scan || !slot.place || slot.ads.length > 0).map((slot) => ({
         key: slot.slot_key,
         place: slot.place,
         name: scan ? slot.name : undefined,
@@ -144,7 +168,7 @@ export function embedRoutes(db) {
         selector: slot.selector,
         position: slot.position,
         device: slot.device,
-        ads: ads.rows.filter((ad) => ad.slot_id === slot.id).map((ad) => ({
+        ads: slot.ads.map((ad) => ({
           id: ad.id,
           kind: ad.kind,
           weight: ad.weight,
@@ -193,11 +217,7 @@ export function embedRoutes(db) {
     const { siteKey, slotKey, adId } = req.params;
     // The destination comes from the database, never from the request, so this is not an open redirect.
     const { rows } = await db.query(
-      `SELECT a.click_url FROM ad_creatives a
-       JOIN ad_placements p ON p.ad_id = a.id
-       JOIN ad_slots s ON s.id = p.slot_id
-       JOIN ad_sites w ON w.id = s.site_id
-       WHERE w.site_key = $1 AND s.slot_key = $2 AND a.id = $3 AND a.click_url <> ''`,
+      `SELECT a.click_url ${AD_ON_SLOT} AND a.click_url <> ''`,
       [siteKey, slotKey, adId],
     );
     if (!rows[0]) throw new HttpError(404, 'This ad is no longer available');
@@ -207,14 +227,8 @@ export function embedRoutes(db) {
 
   router.get('/embed/:siteKey/:slotKey', async (req, res) => {
     const site = await activeSite(req.params.siteKey);
-    const { rows } = await db.query(
-      `SELECT a.* FROM ad_creatives a
-       JOIN ad_placements p ON p.ad_id = a.id
-       JOIN ad_slots s ON s.id = p.slot_id
-       WHERE s.site_id = $1 AND s.slot_key = $2 AND s.is_active AND ${ACTIVE_AD}`,
-      [site.id, req.params.slotKey],
-    );
-    const ad = rows.length ? pickWeighted(rows) : null;
+    const ads = (await slotsWithAds(site)).find((slot) => slot.slot_key === req.params.slotKey)?.ads ?? [];
+    const ad = ads.length ? pickWeighted(ads) : null;
     if (ad) await count('views', site.site_key, req.params.slotKey, ad.id);
 
     const local = site.allow_localhost ? ' http://localhost:* http://127.0.0.1:*' : '';

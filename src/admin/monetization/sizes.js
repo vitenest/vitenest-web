@@ -28,6 +28,16 @@ export const ACCEPT = { image: 'image/jpeg,image/png,image/gif,image/webp,image/
 
 export const hasContent = (ad) => Boolean((ad.kind === 'code' ? ad.code : ad.mediaUrl).trim());
 
+/** Whether a slot shows an ad of its own now. "creatives" are the ads made for slots. */
+export const hasRunningAd = (slot, creatives) =>
+  Boolean(slot.ad?.isActive) || creatives.some((ad) => ad.isActive && ad.slotIds.includes(slot.id));
+
+const CONTENT = ['kind', 'code', 'mediaUrl', 'clickUrl', 'altText', 'width', 'height', 'isActive'];
+
+/** What one device takes over from the ad of another. */
+export const copyOf = (ad) => Object.fromEntries(CONTENT.map((key) => [key, ad[key]]));
+export const isSameAd = (a, b) => CONTENT.every((key) => (a[key] ?? '') === (b[key] ?? ''));
+
 /** The ad places of a website in page order, each with its slots for PC, tablet and mobile. */
 export function placesOf(site) {
   const keys = [...new Set(site.slots.map((slot) => slot.place).filter(Boolean))];
